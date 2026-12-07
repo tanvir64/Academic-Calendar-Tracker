@@ -682,6 +682,37 @@
           </div>
         </div>
 
+        <!-- Quick Add Assessment via Formatted Text -->
+        <div class="glass-card p-4 rounded-2xl space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label
+              for="quick-eval-input"
+              class="text-xs font-medium text-[#171717] flex items-center gap-1.5"
+            >
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-[#0284c7]"></i>
+              <span>Quick add assessment</span>
+            </label>
+            <span class="text-[11px] text-[#737373] font-mono">
+              Course Title - Type - Date - Topic
+            </span>
+          </div>
+          <form onsubmit="quickAddAssessment(event)" class="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              id="quick-eval-input"
+              placeholder="e.g. AI - Class Test - Dec 29 - Monte Carlo"
+              class="flex-1 text-xs bg-[#ffffff] text-[#171717] border border-[#171717]/[0.16] focus:border-[#0284c7] rounded-lg px-3 py-2 outline-none"
+            />
+            <button
+              type="submit"
+              class="px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150 shrink-0 cursor-pointer"
+            >
+              Add to Calendar
+            </button>
+          </form>
+          <p id="quick-eval-feedback" class="text-[11px] hidden"></p>
+        </div>
+
         <!-- User Planned Evaluations Container -->
         <div class="space-y-3">
           <h3
@@ -912,13 +943,12 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-medium text-[#525252] mb-1.5"
-                >Course code *</label
+                >Course code</label
               >
               <input
                 type="text"
                 id="eval-code"
-                required
-                placeholder="CSE 3811"
+                placeholder="CSE 3811 (optional)"
                 class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
               />
             </div>
@@ -941,11 +971,12 @@
 
           <div>
             <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Course title</label
+              >Course title *</label
             >
             <input
               type="text"
               id="eval-course-title"
+              required
               placeholder="Artificial Intelligence"
               class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
             />
@@ -1028,12 +1059,12 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-medium text-[#525252] mb-1.5"
-                >Course code *</label
+                >Course code</label
               >
               <input
                 type="text"
                 id="edit-eval-code"
-                required
+                placeholder="CSE 3811 (optional)"
                 class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
               />
             </div>
@@ -1056,11 +1087,13 @@
 
           <div>
             <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Course title</label
+              >Course title *</label
             >
             <input
               type="text"
               id="edit-eval-course-title"
+              required
+              placeholder="Artificial Intelligence"
               class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
             />
           </div>
