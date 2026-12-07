@@ -1137,10 +1137,117 @@ function renderCalendar() {
   // Track if we have flagged the first pending/upcoming class globally across the calendar grid
   let foundFirstPendingInCalendar = false;
 
-  months.forEach((m) => {
-    const monthClasses = ALL_CLASSES.filter((c) => c.month === m);
+  const formatDateFromStr = (dateStr, includeYear = true) => {
+    if (!dateStr) return "";
+    const [y, mo, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, mo - 1, d);
+    return dt.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      ...(includeYear ? { year: "numeric" } : {}),
+    });
+  };
 
-    const filteredClasses = monthClasses.filter((c) => {
+  const parseEventRangeEndStr = (evt, fallbackDays) => {
+    if (evt && evt.dateDisplay && evt.dateDisplay.includes("–")) {
+      const endPart = evt.dateDisplay.split("–")[1].trim();
+      const parsedEnd = new Date(endPart);
+      if (!isNaN(parsedEnd)) {
+        const y = parsedEnd.getFullYear();
+        const mo = String(parsedEnd.getMonth() + 1).padStart(2, "0");
+        const da = String(parsedEnd.getDate()).padStart(2, "0");
+        return `${y}-${mo}-${da}`;
+      }
+    }
+    if (fallbackDays && fallbackDays.length > 0) {
+      return fallbackDays[fallbackDays.length - 1].dateStr;
+    }
+    return evt ? evt.dateStr : null;
+  };
+
+  const getMonthKeyForDateStr = (dateStr) => {
+    if (!dateStr) return null;
+    const [y, mo] = dateStr.split("-").map(Number);
+    return (
+      months.find(
+        (key) =>
+          monthDates[key].year === y && monthDates[key].monthIndex === mo - 1,
+      ) || null
+    );
+  };
+
+  const startEvent = ACADEMIC_EVENTS.find(
+    (e) => e.category === "ACADEMIC" && /classes\s*begin/i.test(e.title),
+  );
+  const firstClass = ALL_CLASSES[0];
+  const startDateStr = startEvent
+    ? startEvent.dateStr
+    : firstClass
+      ? firstClass.dateStr
+      : null;
+  const startDateDisplay = startEvent
+    ? startEvent.dateDisplay
+    : formatDateFromStr(startDateStr);
+
+  const midExamEvent = ACADEMIC_EVENTS.find(
+    (e) => e.category === "EXAM" && /mid/i.test(e.title),
+  );
+  const finalExamEvent = ACADEMIC_EVENTS.find(
+    (e) => e.category === "EXAM" && /final/i.test(e.title),
+  );
+
+  const examPeriodsByMonth = {};
+  if (midExamEvent || MIDTERM_DAYS.length > 0) {
+    const midStart = midExamEvent
+      ? midExamEvent.dateStr
+      : MIDTERM_DAYS[0].dateStr;
+    const midEnd = parseEventRangeEndStr(midExamEvent, MIDTERM_DAYS);
+    const midMonthKey = getMonthKeyForDateStr(midStart);
+    if (midMonthKey) {
+      examPeriodsByMonth[midMonthKey] = {
+        id: "midterm-calendar-tile",
+        dateLabel: `${formatDateFromStr(midStart, false).toUpperCase()} – ${formatDateFromStr(midEnd, false).toUpperCase()}`,
+        title: midExamEvent ? midExamEvent.title.replace(/inations$/i, "") : "Mid-Term Exam",
+        subtitle: `${MIDTERM_DAYS.length} exam days · ${formatDateFromStr(midStart).split(", ")[1] || ""}`,
+        startDateStr: midStart,
+        endDateStr: midEnd,
+        sectionId: "midterm-section",
+        isMidterm: true,
+      };
+    }
+  }
+  if (finalExamEvent || FINAL_DAYS.length > 0) {
+    const finStart = finalExamEvent
+      ? finalExamEvent.dateStr
+      : FINAL_DAYS[0].dateStr;
+    const finEnd = parseEventRangeEndStr(finalExamEvent, FINAL_DAYS);
+    const finMonthKey = getMonthKeyForDateStr(finStart);
+    if (finMonthKey) {
+      examPeriodsByMonth[finMonthKey] = {
+        id: "final-calendar-tile",
+        dateLabel: `${formatDateFromStr(finStart, false).toUpperCase()} – ${formatDateFromStr(finEnd, false).toUpperCase()}`,
+        title: finalExamEvent ? finalExamEvent.title.replace(/inations$/i, "") : "Final Exam",
+        subtitle: `${FINAL_DAYS.length} exam days · ${formatDateFromStr(finEnd).split(", ")[1] || ""}`,
+        startDateStr: finStart,
+        endDateStr: finEnd,
+        sectionId: "final-section",
+        isMidterm: false,
+      };
+    }
+  }
+
+  const lastClass = ALL_CLASSES[ALL_CLASSES.length - 1];
+  const trimesterEndDateStr = finalExamEvent
+    ? parseEventRangeEndStr(finalExamEvent, FINAL_DAYS)
+    : FINAL_DAYS.length > 0
+      ? FINAL_DAYS[FINAL_DAYS.length - 1].dateStr
+      : lastClass
+        ? lastClass.dateStr
+        : null;
+  const trimesterEndShort = formatDateFromStr(trimesterEndDateStr, false);
+
+  const getFilteredClassesForMonth = (m) =>
+    ALL_CLASSES.filter((c) => c.month === m).filter((c) => {
       if (currentFilter === "ALL") return true;
       if (currentFilter === "MAKEUP") return c.isMakeup;
       if (currentFilter === "SAT-TUE")
@@ -1149,6 +1256,15 @@ function renderCalendar() {
         return c.track === "SUN" || c.track === "WED";
       return c.track === currentFilter;
     });
+
+  const visibleMonths = months.filter(
+    (m) => getFilteredClassesForMonth(m).length > 0 || currentFilter === "ALL",
+  );
+  const firstVisibleMonth = visibleMonths[0];
+  const lastVisibleMonth = visibleMonths[visibleMonths.length - 1];
+
+  months.forEach((m) => {
+    const filteredClasses = getFilteredClassesForMonth(m);
 
     if (filteredClasses.length === 0 && currentFilter !== "ALL") return;
 
@@ -1207,33 +1323,46 @@ function renderCalendar() {
     container.appendChild(monthSection);
     const grid = document.getElementById(`month-sec-${m}`);
 
-    const examPeriodsByMonth = {
-      DEC: {
-        id: "midterm-calendar-tile",
-        dateLabel: "DEC 5 – 12",
-        title: "Mid-Term Exam",
-        subtitle: "7 exam days · Dec 2026",
-        startDateStr: "2026-12-05",
-        endDateStr: "2026-12-12",
-        sectionId: "midterm-section",
-      },
-      JAN: {
-        id: "final-calendar-tile",
-        dateLabel: "JAN 25 – FEB 1",
-        title: "Final Exam",
-        subtitle: "7 exam days · Jan–Feb 2027",
-        startDateStr: "2027-01-25",
-        endDateStr: "2027-02-01",
-        sectionId: "final-section",
-      },
-    };
     const monthExam = currentFilter !== "MAKEUP" ? examPeriodsByMonth[m] : null;
     let monthExamInserted = false;
+
+    if (m === firstVisibleMonth && startDateStr) {
+      const startBanner = document.createElement("div");
+      startBanner.className =
+        "calendar-milestone-start col-span-full px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs";
+      startBanner.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <span class="text-base leading-none" aria-hidden="true">🚀</span>
+          <span class="text-[#525252]">
+            <strong class="text-[#171717] font-semibold">${startEvent ? startEvent.title : "Trimester Classes Begin"}</strong>
+            <span class="text-[#737373] mx-1.5">·</span>
+            <span>${startEvent && startEvent.note ? startEvent.note : "Classes start"} (${startDateDisplay})</span>
+          </span>
+        </div>
+        <span class="font-mono text-[11px] font-medium text-[#0284c7] bg-[#ffffff] px-2.5 py-0.5 rounded-md border border-[#0284c7]/25">${formatDateFromStr(startDateStr, false)}</span>
+      `;
+      grid.appendChild(startBanner);
+    }
 
     filteredClasses.forEach((item) => {
       if (monthExam && !monthExamInserted && item.dateStr > monthExam.startDateStr) {
         grid.appendChild(createExamCalendarTile(monthExam));
         monthExamInserted = true;
+
+        if (monthExam.isMidterm) {
+          const postMidDivider = document.createElement("div");
+          postMidDivider.className =
+            "calendar-milestone-divider col-span-full flex items-center gap-3 py-1.5 my-0.5";
+          postMidDivider.innerHTML = `
+            <div class="h-px flex-1 bg-[#171717]/[0.12]"></div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#525252] bg-[#ffffff] border border-[#171717]/[0.12] px-3 py-1 rounded-full shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#0284c7]"></span>
+              Post-Midterm Classes Resume · ${formatDateFromStr(item.dateStr)}
+            </span>
+            <div class="h-px flex-1 bg-[#171717]/[0.12]"></div>
+          `;
+          grid.appendChild(postMidDivider);
+        }
       }
       const isDone = completedClasses.has(item.id);
       const isPast = isDatePassed(item.dateStr);
@@ -1393,6 +1522,30 @@ function renderCalendar() {
     if (monthExam && !monthExamInserted) {
       grid.appendChild(createExamCalendarTile(monthExam));
     }
+
+    if (m === lastVisibleMonth && trimesterEndDateStr) {
+      const isTrimesterDone = isDatePassed(trimesterEndDateStr);
+      const endBanner = document.createElement("div");
+      endBanner.className =
+        "calendar-milestone-end col-span-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs";
+      endBanner.innerHTML = `
+        <div class="flex items-center gap-3">
+          <span class="text-xl leading-none shrink-0" aria-hidden="true">🎓</span>
+          <div>
+            <p class="font-semibold text-[#171717] text-xs sm:text-sm">
+              Well Done! Another trimester successfully completed. Now relax! ✨
+            </p>
+            <p class="text-[11px] text-[#525252] mt-0.5">
+              You've made it past every class, assessment, and exam${finalExamEvent ? ` (${finalExamEvent.dateDisplay})` : ""}—take a breather and enjoy your break.
+            </p>
+          </div>
+        </div>
+        <span class="font-mono text-[11px] font-medium ${isTrimesterDone ? "text-[#15803d] bg-[#dcfce7] border-[#16a34a]/30" : "text-[#16a34a] bg-[#ffffff] border-[#16a34a]/25"} px-2.5 py-1 rounded-md border shrink-0">
+          ${isTrimesterDone ? `Completed · ${trimesterEndShort}` : `Ends ${trimesterEndShort}`}
+        </span>
+      `;
+      grid.appendChild(endBanner);
+    }
   });
 
   const qComp = document.getElementById("quick-completed-count");
@@ -1422,13 +1575,25 @@ function createExamCalendarTile(exam) {
 
   const card = document.createElement("div");
   card.id = exam.id;
+  if (isExamOngoing) {
+    card.dataset.examOngoing = "true";
+  }
   card.className =
     "exam-calendar-tile relative flex flex-col justify-between p-3 sm:p-3.5 rounded-xl border transition-colors select-none min-w-0";
+
+  const statusBadgeHtml = isExamDone
+    ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#dcfce7] text-[#15803d] border border-[#16a34a]/25">Completed</span>`
+    : isExamOngoing
+      ? `<span class="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#ffe4e6] text-[#be123c] border border-[#e11d48]/30"><span class="w-1.5 h-1.5 rounded-full bg-[#e11d48] animate-pulse"></span>Ongoing</span>`
+      : `<span class="text-[10px] font-semibold text-[#be123c] tabular-nums">${statusText}</span>`;
 
   card.innerHTML = `
     <div>
       <div class="flex items-center justify-between gap-1.5 mb-2 flex-wrap">
-        <span class="text-xs font-semibold text-[#9f1239]">${exam.dateLabel}</span>
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-xs font-semibold text-[#9f1239]">${exam.dateLabel}</span>
+          ${isExamOngoing ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#e11d48] text-white"><span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>Live</span>` : ""}
+        </div>
         <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#ffe4e6] text-[#be123c] border border-[#e11d48]/20 shrink-0">EXAM</span>
       </div>
 
@@ -1447,7 +1612,7 @@ function createExamCalendarTile(exam) {
         <i data-lucide="calendar-check" class="w-3 h-3"></i>
         <span>Plan</span>
       </button>
-      <span class="text-[10px] font-semibold ${isExamDone ? "text-[#16a34a]" : "text-[#be123c]"} tabular-nums">${statusText}</span>
+      ${statusBadgeHtml}
     </div>
   `;
   return card;
@@ -1471,10 +1636,11 @@ function scrollToCurrentDay() {
     return obj.year === currentYear && obj.monthIndex === currentMonthIdx;
   });
 
-  // Prefer today's class tile, then the next upcoming class tile, then the current month card
+  // Prefer today's class tile, then an ongoing exam tile, then the next upcoming class tile, then the current month card
   const targetEl =
     document.querySelector('#calendar-container [data-today="true"]') ||
     document.getElementById("ongoing-calendar-tile") ||
+    document.querySelector('#calendar-container [data-exam-ongoing="true"]') ||
     document.getElementById("first-pending-calendar-tile") ||
     (currentMonthKey ? document.getElementById(`month-card-${currentMonthKey}`) : null);
 
@@ -1686,18 +1852,56 @@ function renderDashboard() {
   if (!trackGrid) return;
   trackGrid.innerHTML = "";
 
+  const midExamEvent = ACADEMIC_EVENTS.find(
+    (e) => e.category === "EXAM" && /mid/i.test(e.title),
+  );
+  const finalExamEvent = ACADEMIC_EVENTS.find(
+    (e) => e.category === "EXAM" && /final/i.test(e.title),
+  );
+  const midStartDateStr = midExamEvent
+    ? midExamEvent.dateStr
+    : MIDTERM_DAYS[0]
+      ? MIDTERM_DAYS[0].dateStr
+      : null;
+  const finalStartDateStr = finalExamEvent
+    ? finalExamEvent.dateStr
+    : FINAL_DAYS[0]
+      ? FINAL_DAYS[0].dateStr
+      : null;
+
   trackConfigs.forEach((config) => {
-    // Collect all class objects matching single or combined track days
+    // Collect all class objects matching single or combined track days (includes online/offline makeup)
     const trackClasses = ALL_CLASSES.filter((c) =>
       config.tracks.includes(c.track),
     );
+
+    const trackTotal = trackClasses.length;
+    const beforeMidClasses = midStartDateStr
+      ? trackClasses.filter((c) => c.dateStr < midStartDateStr)
+      : [];
+    const afterMidClasses = midStartDateStr
+      ? trackClasses.filter(
+          (c) =>
+            c.dateStr >= midStartDateStr &&
+            (!finalStartDateStr || c.dateStr < finalStartDateStr),
+        )
+      : [];
+
+    const beforeMidTotal = beforeMidClasses.length;
+    const beforeMidDone = beforeMidClasses.filter((c) =>
+      completedClasses.has(c.id),
+    ).length;
+    const afterMidTotal = afterMidClasses.length;
+    const afterMidDone = afterMidClasses.filter((c) =>
+      completedClasses.has(c.id),
+    ).length;
 
     // Calculate completed count dynamically
     const trackDone = trackClasses.filter((c) =>
       completedClasses.has(c.id),
     ).length;
-    const remainingCount = config.total - trackDone;
-    const trackPct = Math.round((trackDone / config.total) * 100);
+    const remainingCount = trackTotal - trackDone;
+    const trackPct = trackTotal > 0 ? Math.round((trackDone / trackTotal) * 100) : 0;
 
     const card = document.createElement("div");
     card.className = `bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4 ${config.isPaired ? "md:col-span-2 lg:col-span-2" : ""
@@ -1710,7 +1914,7 @@ function renderDashboard() {
           <span class="text-xs font-bold ${trackDone > 0
         ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
         : "text-slate-900 bg-slate-100"
-      } px-2.5 py-0.5 rounded-md">${trackDone} / ${config.total}</span>
+      } px-2.5 py-0.5 rounded-md">${trackDone} / ${trackTotal}</span>
         </div>
         <h3 class="text-xl font-extrabold text-slate-900">${config.name}</h3>
         <p class="text-xs text-slate-500 mt-0.5">${remainingCount} class${remainingCount === 1 ? "" : "es"} remaining</p>
@@ -1723,6 +1927,17 @@ function renderDashboard() {
         </div>
         <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
           <div class="h-full bg-brand-600 rounded-full transition-all duration-500" style="width: ${trackPct}%"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1 tabular-nums">
+        <div class="px-2.5 py-1.5 rounded-lg bg-[#f4f4f5] border border-[#171717]/[0.08] flex items-center justify-between gap-1 text-[11px]">
+          <span class="text-[#737373]">Before Mid</span>
+          <span class="font-semibold ${beforeMidTotal > 0 && beforeMidDone === beforeMidTotal ? "text-[#16a34a]" : "text-[#171717]"}">${beforeMidDone}/${beforeMidTotal}</span>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-[#f4f4f5] border border-[#171717]/[0.08] flex items-center justify-between gap-1 text-[11px]">
+          <span class="text-[#737373]">After Mid</span>
+          <span class="font-semibold ${afterMidTotal > 0 && afterMidDone === afterMidTotal ? "text-[#16a34a]" : "text-[#171717]"}">${afterMidDone}/${afterMidTotal}</span>
         </div>
       </div>
 
@@ -3169,6 +3384,13 @@ function renderEvents() {
       timerBadgeHtml = `
         <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
           Completed
+        </span>
+      `;
+    } else if (diffDays < 0) {
+      timerBadgeHtml = `
+        <span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-600 text-white border border-rose-700 inline-flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+          Ongoing
         </span>
       `;
     } else if (diffDays === 0) {
