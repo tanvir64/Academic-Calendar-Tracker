@@ -1,6 +1,6 @@
 # UIU Academic Dashboard & Tracker
 
-A responsive, cloud-synced academic schedule, assessment, and exam duty management platform built for the **United International University **. Designed to streamline multi-track class monitoring, custom assessments, mid/final exam planning, client-side invigilation PDF parsing, and academic event alerts, with real-time cross-device synchronization.
+A responsive, cloud-synced platform for academic scheduling, assessment, and exam-duty management built for **United International University** students and faculty. Designed to streamline multi-track class monitoring, custom assessments, mid/final exam planning, client-side invigilation PDF parsing, and academic event alerts, with real-time cross-device synchronization.
 
 ---
 
