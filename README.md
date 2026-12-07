@@ -1,6 +1,6 @@
-# UIU Fall 2026 Academic Dashboard & Tracker
+# UIU Academic Dashboard & Tracker
 
-A responsive, cloud-synced academic schedule, assessment, and exam duty management platform built for the **United International University (UIU) Fall 2026** trimester. Designed to streamline multi-track class monitoring, custom assessments, mid/final exam planning, client-side invigilation PDF parsing, and academic event alerts, with real-time cross-device synchronization.
+A responsive, cloud-synced academic schedule, assessment, and exam duty management platform built for the **United International University **. Designed to streamline multi-track class monitoring, custom assessments, mid/final exam planning, client-side invigilation PDF parsing, and academic event alerts, with real-time cross-device synchronization.
 
 ---
 
