@@ -1421,10 +1421,22 @@ function renderCalendar() {
           if (ev.type === "Update")
             evBadge = "bg-amber-100 text-amber-800 border-amber-200";
 
-          evalsHtml += `
+          const isLocked = isPast || isDone;
+          const chipLabel = ev.title || ev.code;
+          evalsHtml += isLocked
+            ? `
+            <div class="p-1.5 rounded-lg border text-[10px] ${evBadge} font-semibold flex items-center justify-between gap-1 opacity-85">
+              <div class="truncate">
+                <span class="font-extrabold mr-0.5">${chipLabel}:</span>
+                <span>${ev.desc}</span>
+              </div>
+              <i data-lucide="lock" class="w-3 h-3 text-slate-400 shrink-0"></i>
+            </div>
+          `
+            : `
             <div onclick="openEditEvalModal('${ev.id}', event)" class="p-1.5 rounded-lg border text-[10px] ${evBadge} font-semibold flex items-center justify-between gap-1 cursor-pointer hover:ring-2 hover:ring-brand-500/30">
               <div class="truncate">
-                <span class="font-extrabold uppercase mr-0.5">${ev.code}:</span>
+                <span class="font-extrabold mr-0.5">${chipLabel}:</span>
                 <span>${ev.desc}</span>
               </div>
               <i data-lucide="edit-2" class="w-3 h-3 text-slate-500 shrink-0"></i>
@@ -2113,12 +2125,137 @@ function saveEvaluation(e) {
   renderDashboard();
 }
 
+function normalizeQuickEvalType(rawType) {
+  const t = rawType.trim().toLowerCase();
+  if (/^(ct|quiz|test|class\s*test)$/i.test(t)) return "Class Test";
+  if (/^(pres|presentation|demo)$/i.test(t)) return "Presentation";
+  if (/^(assign|assignment|assignment\s*deadline|hw|deadline)$/i.test(t))
+    return "Assignment Deadline";
+  if (/^(upd|update|lab|lab\s*task)$/i.test(t)) return "Update";
+  return null;
+}
+
+function findClassByQuickDate(rawDate) {
+  const cleaned = rawDate.replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) {
+    return ALL_CLASSES.find((c) => c.dateStr === cleaned) || null;
+  }
+
+  let m = cleaned.match(
+    /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})(?:\s+\d{4})?$/i,
+  );
+  if (!m) {
+    const rev = cleaned.match(
+      /^(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?:\s+\d{4})?$/i,
+    );
+    if (rev) m = [rev[0], rev[2], rev[1]];
+  }
+  if (!m) return null;
+
+  const monthKey = m[1].slice(0, 3).toUpperCase();
+  const dayNum = parseInt(m[2], 10);
+  return (
+    ALL_CLASSES.find((c) => c.month === monthKey && c.dayNum === dayNum) || null
+  );
+}
+
+function showQuickEvalFeedback(msg, isError) {
+  const el = document.getElementById("quick-eval-feedback");
+  if (!el) return;
+  el.textContent = msg;
+  el.className = isError
+    ? "text-[11px] text-[#dc2626] font-medium"
+    : "text-[11px] text-[#16a34a] font-medium";
+}
+
+function quickAddAssessment(event) {
+  event.preventDefault();
+  const inputEl = document.getElementById("quick-eval-input");
+  if (!inputEl) return;
+
+  const raw = inputEl.value.trim();
+  if (!raw) {
+    showQuickEvalFeedback(
+      "Enter: Course Title - Type - Date - Topic (e.g. AI - Class Test - Dec 29 - Monte Carlo)",
+      true,
+    );
+    return;
+  }
+
+  const parts = raw.split(/\s*[-–]\s*/);
+  if (parts.length < 4) {
+    showQuickEvalFeedback(
+      "Expected 4 parts separated by '-': Course Title - Type - Date - Topic",
+      true,
+    );
+    return;
+  }
+
+  const title = parts[0].trim();
+  const normalizedType = normalizeQuickEvalType(parts[1]);
+  const classObj = findClassByQuickDate(parts[2]);
+  const desc = parts.slice(3).join(" - ").trim();
+
+  if (!title || !desc) {
+    showQuickEvalFeedback("Course title and topic cannot be empty.", true);
+    return;
+  }
+
+  if (!normalizedType) {
+    showQuickEvalFeedback(
+      `Unknown type "${parts[1].trim()}". Use: Class Test, Presentation, Assignment Deadline, or Update.`,
+      true,
+    );
+    return;
+  }
+
+  if (!classObj) {
+    showQuickEvalFeedback(
+      `No scheduled class tile found for "${parts[2].trim()}".`,
+      true,
+    );
+    return;
+  }
+
+  if (completedClasses.has(classObj.id) || isDatePassed(classObj.dateStr)) {
+    showQuickEvalFeedback(
+      `${classObj.month} ${classObj.dayNum} is already completed & locked.`,
+      true,
+    );
+    return;
+  }
+
+  userEvaluations.push({
+    id: "eval-" + Date.now(),
+    dateId: classObj.id,
+    dateStr: classObj.dateStr,
+    code: "",
+    title,
+    type: normalizedType,
+    desc,
+  });
+
+  saveState();
+  renderCalendar();
+  renderEvaluations();
+  renderDashboard();
+
+  inputEl.value = "";
+  showQuickEvalFeedback(
+    `Added "${title}: ${desc}" (${normalizedType}) to ${classObj.month} ${classObj.dayNum}.`,
+    false,
+  );
+}
+
 function openEditEvalModal(evalId, event) {
   if (event) event.stopPropagation();
   const ev = userEvaluations.find((e) => e.id === evalId);
   if (!ev) return;
 
   const classObj = ALL_CLASSES.find((c) => c.id === ev.dateId);
+  if (isDatePassed(ev.dateStr) || (classObj && completedClasses.has(classObj.id))) {
+    return;
+  }
   const dateDisplay = classObj
     ? `${classObj.month} ${classObj.dayNum}, 2026`
     : ev.dateStr;
@@ -2637,7 +2774,7 @@ function findExamDayById(dayId) {
 
 function openStudentExamModal(dayId) {
   const day = findExamDayById(dayId);
-  if (!day) return;
+  if (!day || completedExams.has(day.id) || isDatePassed(day.dateStr)) return;
   document.getElementById("student-exam-day-id").value = day.id;
   document.getElementById("student-exam-day-display").value =
     `Day ${day.dayNo}: ${day.display}`;
@@ -2674,6 +2811,8 @@ function saveStudentExam(event) {
 }
 
 function removeStudentExam(dayId, entryId) {
+  const day = findExamDayById(dayId);
+  if (day && (completedExams.has(day.id) || isDatePassed(day.dateStr))) return;
   if (!Array.isArray(studentExamEntries[dayId])) return;
   studentExamEntries[dayId] = studentExamEntries[dayId].filter(
     (entry) => entry.id !== entryId,
@@ -2721,7 +2860,7 @@ function syncFacultyDutySlotCheckboxes() {
 
 function openFacultyDutyModal(dayId) {
   const day = findExamDayById(dayId);
-  if (!day) return;
+  if (!day || completedExams.has(day.id) || isDatePassed(day.dateStr)) return;
   document.getElementById("faculty-duty-day-id").value = day.id;
   document.getElementById("faculty-duty-day-display").value =
     `Day ${day.dayNo}: ${day.display}`;
@@ -2845,7 +2984,7 @@ function renderExamDaysList(containerEl, daysList, today) {
             (entry) => `
               <div class="flex items-center justify-between gap-2 text-[11px] bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
                 <span class="text-slate-800 font-medium">${entry.course} <span class="text-slate-500 font-mono">(${entry.slot})</span></span>
-                <button onclick="removeStudentExam('${d.id}', '${entry.id}')" class="text-rose-600 hover:text-rose-800 font-medium px-1" title="Remove">×</button>
+                ${isDone ? "" : `<button onclick="removeStudentExam('${d.id}', '${entry.id}')" class="text-rose-600 hover:text-rose-800 font-medium px-1" title="Remove">×</button>`}
               </div>`,
           )
           .join("")}
@@ -2905,14 +3044,19 @@ function renderExamDaysList(containerEl, daysList, today) {
           <span class="px-2 py-0.5 rounded-md border text-[10px] ${isDone ? "bg-emerald-100 text-emerald-800 border-emerald-300 font-medium" : urgencyClass}">${urgencyBadge}</span>
         </div>
         <div class="flex items-center gap-1.5">
-          <button onclick="openStudentExamModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-colors">
-            + Student Exam
-          </button>
-          ${isPdfImportedDuty(facultyDuty)
-            ? ""
-            : `<button onclick="openFacultyDutyModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors">
-                ${facultyDuty ? "Edit Duty" : "+ Faculty Duty"}
-              </button>`}
+          ${isDone
+            ? `<button type="button" disabled class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed inline-flex items-center gap-1">
+                <i data-lucide="lock" class="w-3 h-3"></i> Locked
+              </button>`
+            : `<button onclick="openStudentExamModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-colors">
+                + Student Exam
+              </button>
+              ${isPdfImportedDuty(facultyDuty)
+                ? ""
+                : `<button onclick="openFacultyDutyModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors">
+                    ${facultyDuty ? "Edit Duty" : "+ Faculty Duty"}
+                  </button>`}`
+          }
         </div>
       </div>
       ${studentHtml}
@@ -3040,8 +3184,8 @@ function createEvaluationItem(ev, today) {
       </div>
       <div>
         <div class="flex flex-wrap items-center gap-2 mb-1">
-          <span class="text-xs font-extrabold ${isPast ? "text-rose-950" : "text-slate-900"}">${ev.code}</span>
-          ${ev.title ? `<span class="text-xs text-slate-500 font-medium">— ${ev.title}</span>` : ""}
+          <span class="text-xs font-extrabold ${isPast ? "text-rose-950" : "text-slate-900"}">${ev.title || ev.code}</span>
+          ${ev.title && ev.code ? `<span class="text-xs text-slate-500 font-medium">(${ev.code})</span>` : ""}
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${typeBadge}">${ev.subType || ev.type}</span>
         </div>
         <h3 class="text-sm font-bold ${isPast ? "text-slate-700 line-through" : "text-slate-900"}">${ev.desc}</h3>
