@@ -460,6 +460,38 @@ body.dark-glass #calendar-container div[id^="month-sec-"] > div.exam-calendar-ti
   border-left-color: #e11d48 !important;
 }
 
+/* 7. Calendar milestone banners & post-midterm divider */
+body.dark-glass #calendar-container div[id^="month-sec-"] > div.calendar-milestone-start {
+  background-color: #f0f9ff !important;
+  background-image: none !important;
+  border: 1px solid rgba(2, 132, 199, 0.28) !important;
+  border-left: 3px solid var(--accent) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+body.dark-glass #calendar-container div[id^="month-sec-"] > div.calendar-milestone-divider {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-left: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+body.dark-glass #calendar-container div[id^="month-sec-"] > div.calendar-milestone-divider:hover {
+  background-color: transparent !important;
+}
+
+body.dark-glass #calendar-container div[id^="month-sec-"] > div.calendar-milestone-end {
+  background-color: #f0fdf4 !important;
+  background-image: none !important;
+  border: 1px solid rgba(22, 163, 74, 0.3) !important;
+  border-left: 3px solid var(--positive) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
 body.dark-glass #calendar-container #ongoing-calendar-tile:hover {
   background-color: #ede9fe !important;
   border-color: rgba(124, 58, 237, 0.6) !important;
