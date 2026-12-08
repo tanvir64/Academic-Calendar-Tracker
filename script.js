@@ -15,747 +15,29 @@ try {
   console.warn("Firebase fallback to local storage mode.", e);
 }
 
-// Master Data Structure
-const ALL_CLASSES = [
-  // October 2026
-  {
-    id: "oct-27",
-    dateStr: "2026-10-27",
-    month: "OCT",
-    dayNum: 27,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 1,
-    isMakeup: false,
-  },
-  {
-    id: "oct-28",
-    dateStr: "2026-10-28",
-    month: "OCT",
-    dayNum: 28,
-    dayName: "WED",
-    track: "WED",
-    classNo: 1,
-    isMakeup: false,
-  },
-  {
-    id: "oct-31",
-    dateStr: "2026-10-31",
-    month: "OCT",
-    dayNum: 31,
-    dayName: "SAT",
-    track: "SAT",
-    classNo: 1,
-    isMakeup: false,
-  },
+// Host-configured Academic Calendar PDF (updated by admin at start of each trimester)
+const ACADEMIC_CALENDAR_PDF_URL = "Academic Calendar 263.pdf";
 
-  // November 2026
-  {
-    id: "nov-01",
-    dateStr: "2026-11-01",
-    month: "NOV",
-    dayNum: 1,
-    dayName: "SUN",
-    track: "SUN",
-    classNo: 1,
-    isMakeup: false,
-  },
-  {
-    id: "nov-03",
-    dateStr: "2026-11-03",
-    month: "NOV",
-    dayNum: 3,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 2,
-    isMakeup: false,
-  },
-  {
-    id: "nov-04",
-    dateStr: "2026-11-04",
-    month: "NOV",
-    dayNum: 4,
-    dayName: "WED",
-    track: "WED",
-    classNo: 2,
-    isMakeup: false,
-  },
-  {
-    id: "nov-05",
-    dateStr: "2026-11-05",
-    month: "NOV",
-    dayNum: 5,
-    dayName: "THU",
-    track: "SAT",
-    classNo: 2,
-    isMakeup: true,
-    makeupFor: "SAT",
-  },
-  {
-    id: "nov-08",
-    dateStr: "2026-11-08",
-    month: "NOV",
-    dayNum: 8,
-    dayName: "SUN",
-    track: "SUN",
-    classNo: 2,
-    isMakeup: false,
-  },
-  {
-    id: "nov-10",
-    dateStr: "2026-11-10",
-    month: "NOV",
-    dayNum: 10,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 3,
-    isMakeup: false,
-  },
-  {
-    id: "nov-11",
-    dateStr: "2026-11-11",
-    month: "NOV",
-    dayNum: 11,
-    dayName: "WED",
-    track: "WED",
-    classNo: 3,
-    isMakeup: false,
-  },
-  {
-    id: "nov-12",
-    dateStr: "2026-11-12",
-    month: "NOV",
-    dayNum: 12,
-    dayName: "THU",
-    track: "SAT",
-    classNo: 3,
-    isMakeup: true,
-    makeupFor: "SAT",
-  },
-  {
-    id: "nov-14",
-    dateStr: "2026-11-14",
-    month: "NOV",
-    dayNum: 14,
-    dayName: "SAT",
-    track: "SAT",
-    classNo: 4,
-    isMakeup: false,
-  },
-  {
-    id: "nov-15",
-    dateStr: "2026-11-15",
-    month: "NOV",
-    dayNum: 15,
-    dayName: "SUN",
-    track: "SUN",
-    classNo: 3,
-    isMakeup: false,
-  },
-  {
-    id: "nov-17",
-    dateStr: "2026-11-17",
-    month: "NOV",
-    dayNum: 17,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 4,
-    isMakeup: false,
-  },
-  {
-    id: "nov-18",
-    dateStr: "2026-11-18",
-    month: "NOV",
-    dayNum: 18,
-    dayName: "WED",
-    track: "WED",
-    classNo: 4,
-    isMakeup: false,
-  },
-  {
-    id: "nov-21",
-    dateStr: "2026-11-21",
-    month: "NOV",
-    dayNum: 21,
-    dayName: "SAT",
-    track: "SAT",
-    classNo: 5,
-    isMakeup: false,
-  },
-  {
-    id: "nov-22",
-    dateStr: "2026-11-22",
-    month: "NOV",
-    dayNum: 22,
-    dayName: "SUN",
-    track: "SUN",
-    classNo: 4,
-    isMakeup: false,
-  },
-  {
-    id: "nov-24",
-    dateStr: "2026-11-24",
-    month: "NOV",
-    dayNum: 24,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 5,
-    isMakeup: false,
-  },
-  {
-    id: "nov-25",
-    dateStr: "2026-11-25",
-    month: "NOV",
-    dayNum: 25,
-    dayName: "WED",
-    track: "WED",
-    classNo: 5,
-    isMakeup: false,
-  },
-  {
-    id: "nov-26",
-    dateStr: "2026-11-26",
-    month: "NOV",
-    dayNum: 26,
-    dayName: "THU",
-    track: "SUN",
-    classNo: 5,
-    isMakeup: true,
-    makeupFor: "SUN",
-  },
-  {
-    id: "nov-28",
-    dateStr: "2026-11-28",
-    month: "NOV",
-    dayNum: 28,
-    dayName: "SAT",
-    track: "SAT",
-    classNo: 6,
-    isMakeup: false,
-  },
-  {
-    id: "nov-29",
-    dateStr: "2026-11-29",
-    month: "NOV",
-    dayNum: 29,
-    dayName: "SUN",
-    track: "SUN",
-    classNo: 6,
-    isMakeup: false,
-  },
+// Master Dynamic Data Structures (populated from hosted Academic Calendar PDF)
+let ALL_CLASSES = [];
+let MIDTERM_DAYS = [];
+let FINAL_DAYS = [];
+let ACADEMIC_EVENTS = [];
+let calendarMeta = {
+  termName: "",
+  trimesterCode: "",
+  nextTrimesterText: "",
+  startDateStr: "",
+  endDateStr: "",
+  sourceFileName: "",
+};
 
-  // December 2026
-  {
-    id: "dec-01",
-    dateStr: "2026-12-01",
-    month: "DEC",
-    dayNum: 1,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 6,
-    isMakeup: false,
-  },
-  {
-    id: "dec-02",
-    dateStr: "2026-12-02",
-    month: "DEC",
-    dayNum: 2,
-    dayName: "WED",
-    track: "WED",
-    classNo: 6,
-    isMakeup: false,
-  },
-  {
-    id: "dec-13",
-    dateStr: "2026-12-13",
-    month: "DEC",
-    dayNum: 13,
-    dayName: "SUN",
-    track: "SUN",
-    classNo: 7,
-    isMakeup: false,
-  },
-  {
-    id: "dec-15",
-    dateStr: "2026-12-15",
-    month: "DEC",
-    dayNum: 15,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 7,
-    isMakeup: false,
-  },
-  {
-    id: "dec-17",
-    dateStr: "2026-12-17",
-    month: "DEC",
-    dayNum: 17,
-    dayName: "THU",
-    track: "WED",
-    classNo: 7,
-    isMakeup: true,
-    makeupFor: "WED",
-  },
-  {
-    id: "dec-19",
-    dateStr: "2026-12-19",
-    month: "DEC",
-    dayNum: 19,
-    dayName: "SAT",
-    track: "SAT",
-    classNo: 7,
-    isMakeup: false,
-  },
-  {
-    id: "dec-20",
-    dateStr: "2026-12-20",
-    month: "DEC",
-    dayNum: 20,
-    dayName: "SUN",
-    track: "SUN",
-    classNo: 8,
-    isMakeup: false,
-  },
-  {
-    id: "dec-22",
-    dateStr: "2026-12-22",
-    month: "DEC",
-    dayNum: 22,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 8,
-    isMakeup: false,
-  },
-  {
-    id: "dec-23",
-    dateStr: "2026-12-23",
-    month: "DEC",
-    dayNum: 23,
-    dayName: "WED",
-    track: "WED",
-    classNo: 8,
-    isMakeup: false,
-  },
-  {
-    id: "dec-26",
-    dateStr: "2026-12-26",
-    month: "DEC",
-    dayNum: 26,
-    dayName: "SAT",
-    track: "SAT",
-    classNo: 8,
-    isMakeup: false,
-  },
-  {
-    id: "dec-27",
-    dateStr: "2026-12-27",
-    month: "DEC",
-    dayNum: 27,
-    dayName: "SUN",
-    track: "SUN",
-    classNo: 9,
-    isMakeup: false,
-  },
-  {
-    id: "dec-29",
-    dateStr: "2026-12-29",
-    month: "DEC",
-    dayNum: 29,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 9,
-    isMakeup: false,
-  },
-  {
-    id: "dec-30",
-    dateStr: "2026-12-30",
-    month: "DEC",
-    dayNum: 30,
-    dayName: "WED",
-    track: "WED",
-    classNo: 9,
-    isMakeup: false,
-  },
-  {
-    id: "dec-31",
-    dateStr: "2026-12-31",
-    month: "DEC",
-    dayNum: 31,
-    dayName: "THU",
-    track: "SAT",
-    classNo: 9,
-    isMakeup: true,
-    makeupFor: "SAT",
-  },
+let scheduleSettings = {
+  startTime: "08:30",
+  cutoffTime: "16:30",
+};
 
-  // January 2027
-  {
-    id: "jan-02",
-    dateStr: "2027-01-02",
-    month: "JAN",
-    dayNum: 2,
-    dayName: "SAT",
-    track: "SAT",
-    classNo: 10,
-    isMakeup: false,
-  },
-  {
-    id: "jan-03",
-    dateStr: "2027-01-03",
-    month: "JAN",
-    dayNum: 3,
-    dayName: "SUN",
-    track: "SUN",
-    classNo: 10,
-    isMakeup: false,
-  },
-  {
-    id: "jan-05",
-    dateStr: "2027-01-05",
-    month: "JAN",
-    dayNum: 5,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 10,
-    isMakeup: false,
-  },
-  {
-    id: "jan-06",
-    dateStr: "2027-01-06",
-    month: "JAN",
-    dayNum: 6,
-    dayName: "WED",
-    track: "WED",
-    classNo: 10,
-    isMakeup: false,
-  },
-  {
-    id: "jan-09",
-    dateStr: "2027-01-09",
-    month: "JAN",
-    dayNum: 9,
-    dayName: "SAT",
-    track: "SAT",
-    classNo: 11,
-    isMakeup: false,
-  },
-  {
-    id: "jan-10",
-    dateStr: "2027-01-10",
-    month: "JAN",
-    dayNum: 10,
-    dayName: "SUN",
-    track: "SUN",
-    classNo: 11,
-    isMakeup: false,
-  },
-  {
-    id: "jan-12",
-    dateStr: "2027-01-12",
-    month: "JAN",
-    dayNum: 12,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 11,
-    isMakeup: false,
-  },
-  {
-    id: "jan-13",
-    dateStr: "2027-01-13",
-    month: "JAN",
-    dayNum: 13,
-    dayName: "WED",
-    track: "WED",
-    classNo: 11,
-    isMakeup: false,
-  },
-  {
-    id: "jan-16",
-    dateStr: "2027-01-16",
-    month: "JAN",
-    dayNum: 16,
-    dayName: "SAT",
-    track: "SAT",
-    classNo: 12,
-    isMakeup: false,
-  },
-  {
-    id: "jan-17",
-    dateStr: "2027-01-17",
-    month: "JAN",
-    dayNum: 17,
-    dayName: "SUN",
-    track: "SUN",
-    classNo: 12,
-    isMakeup: false,
-  },
-  {
-    id: "jan-19",
-    dateStr: "2027-01-19",
-    month: "JAN",
-    dayNum: 19,
-    dayName: "TUE",
-    track: "TUE",
-    classNo: 12,
-    isMakeup: false,
-  },
-  {
-    id: "jan-20",
-    dateStr: "2027-01-20",
-    month: "JAN",
-    dayNum: 20,
-    dayName: "WED",
-    track: "WED",
-    classNo: 12,
-    isMakeup: false,
-  },
-];
-
-const MIDTERM_DAYS = [
-  {
-    id: "mid-1",
-    dateStr: "2026-12-05",
-    display: "Dec 5, 2026 (Sat)",
-    dayNo: 1,
-  },
-  {
-    id: "mid-2",
-    dateStr: "2026-12-07",
-    display: "Dec 7, 2026 (Mon)",
-    dayNo: 2,
-  },
-  {
-    id: "mid-3",
-    dateStr: "2026-12-08",
-    display: "Dec 8, 2026 (Tue)",
-    dayNo: 3,
-  },
-  {
-    id: "mid-4",
-    dateStr: "2026-12-09",
-    display: "Dec 9, 2026 (Wed)",
-    dayNo: 4,
-  },
-  {
-    id: "mid-5",
-    dateStr: "2026-12-10",
-    display: "Dec 10, 2026 (Thu)",
-    dayNo: 5,
-  },
-  {
-    id: "mid-6",
-    dateStr: "2026-12-11",
-    display: "Dec 11, 2026 (Fri)",
-    dayNo: 6,
-  },
-  {
-    id: "mid-7",
-    dateStr: "2026-12-12",
-    display: "Dec 12, 2026 (Sat)",
-    dayNo: 7,
-  },
-];
-
-const FINAL_DAYS = [
-  {
-    id: "fin-1",
-    dateStr: "2027-01-25",
-    display: "Jan 25, 2027 (Mon)",
-    dayNo: 1,
-  },
-  {
-    id: "fin-2",
-    dateStr: "2027-01-26",
-    display: "Jan 26, 2027 (Tue)",
-    dayNo: 2,
-  },
-  {
-    id: "fin-3",
-    dateStr: "2027-01-27",
-    display: "Jan 27, 2027 (Wed)",
-    dayNo: 3,
-  },
-  {
-    id: "fin-4",
-    dateStr: "2027-01-28",
-    display: "Jan 28, 2027 (Thu)",
-    dayNo: 4,
-  },
-  {
-    id: "fin-5",
-    dateStr: "2027-01-30",
-    display: "Jan 30, 2027 (Sat)",
-    dayNo: 5,
-  },
-  {
-    id: "fin-6",
-    dateStr: "2027-01-31",
-    display: "Jan 31, 2027 (Sun)",
-    dayNo: 6,
-  },
-  {
-    id: "fin-7",
-    dateStr: "2027-02-01",
-    display: "Feb 1, 2027 (Mon)",
-    dayNo: 7,
-  },
-];
-
-const ACADEMIC_EVENTS = [
-  {
-    id: "evt-1",
-    dateStr: "2026-10-27",
-    dateDisplay: "Oct 27, 2026",
-    dayName: "Tue",
-    category: "ACADEMIC",
-    title: "Classes Begin",
-    note: "Start of Fall 2026 Trimester classes",
-  },
-  {
-    id: "evt-2",
-    dateStr: "2026-10-31",
-    dateDisplay: "Oct 31, 2026",
-    dayName: "Sat",
-    category: "ACADEMIC",
-    title: "Course Drop Deadline (100% Refund)",
-    note: "Last day to drop course(s) with 100% adjustable refund",
-  },
-  {
-    id: "evt-3",
-    dateStr: "2026-11-04",
-    dateDisplay: "Nov 4, 2026",
-    dayName: "Wed",
-    category: "ACADEMIC",
-    title: "Grade Change Application Deadline",
-    note: "Last day to apply for Grade Change of Summer 2026 Trimester",
-  },
-  {
-    id: "evt-4",
-    dateStr: "2026-11-07",
-    dateDisplay: "Nov 7, 2026",
-    dayName: "Sat",
-    category: "HOLIDAY",
-    title: "Holiday: National Revolution & Solidarity Day",
-    note: "University closed",
-  },
-  {
-    id: "evt-5",
-    dateStr: "2026-11-08",
-    dateDisplay: "Nov 8, 2026",
-    dayName: "Sun",
-    category: "ACADEMIC",
-    title: "Grade Submission & 50% Drop Deadline",
-    note: "Last day of Grade Submission & 50% refund drop deadline",
-  },
-  {
-    id: "evt-6",
-    dateStr: "2026-11-09",
-    dateDisplay: "Nov 9, 2026",
-    dayName: "Mon",
-    category: "ACADEMIC",
-    title: "Late Advising & Incomplete Grade Deadline",
-    note: "Course Advising with Fine & Incomplete grade submission deadline",
-  },
-  {
-    id: "evt-7",
-    dateStr: "2026-11-22",
-    dateDisplay: "Nov 22, 2026",
-    dayName: "Sun",
-    category: "PAYMENT",
-    title: "1st Installment Payment Deadline",
-    note: "Must pay 40% Tuition + Trimester Fee",
-  },
-  {
-    id: "evt-8",
-    dateStr: "2026-12-05",
-    dateDisplay: "Dec 5 – Dec 12, 2026",
-    dayName: "Sat - Sat",
-    category: "EXAM",
-    title: "Mid-Term Examinations",
-    note: "Mid-Term Exam Week",
-  },
-  {
-    id: "evt-9",
-    dateStr: "2026-12-15",
-    dateDisplay: "Dec 15, 2026",
-    dayName: "Tue",
-    category: "PAYMENT",
-    title: "2nd Installment Payment Deadline",
-    note: "Must pay 70% Tuition + Trimester Fee",
-  },
-  {
-    id: "evt-10",
-    dateStr: "2026-12-16",
-    dateDisplay: "Dec 16, 2026",
-    dayName: "Wed",
-    category: "HOLIDAY",
-    title: "Holiday: Victory Day",
-    note: "University closed",
-  },
-  {
-    id: "evt-11",
-    dateStr: "2026-12-23",
-    dateDisplay: "Dec 23, 2026",
-    dayName: "Wed",
-    category: "ACADEMIC",
-    title: "Last Day of Course Withdrawal",
-    note: "Final deadline to withdraw from course(s)",
-  },
-  {
-    id: "evt-12",
-    dateStr: "2026-12-25",
-    dateDisplay: "Dec 25, 2026",
-    dayName: "Fri",
-    category: "HOLIDAY",
-    title: "Holiday: Christmas Day",
-    note: "University closed",
-  },
-  {
-    id: "evt-13",
-    dateStr: "2027-01-13",
-    dateDisplay: "Jan 13, 2027",
-    dayName: "Wed",
-    category: "PAYMENT",
-    title: "3rd Installment Payment Deadline",
-    note: "Must pay 100% Tuition + Trimester Fee",
-  },
-  {
-    id: "evt-14",
-    dateStr: "2027-01-21",
-    dateDisplay: "Jan 21 – Jan 24, 2027",
-    dayName: "Thu - Sun",
-    category: "ACADEMIC",
-    title: "Classes Suspended",
-    note: "Classes remain suspended ahead of Final Exams",
-  },
-  {
-    id: "evt-15",
-    dateStr: "2027-01-24",
-    dateDisplay: "Jan 24, 2027",
-    dayName: "Sun",
-    category: "HOLIDAY",
-    title: "Holiday: Shab-e-Barat",
-    note: "Subject to appearance of moon",
-  },
-  {
-    id: "evt-16",
-    dateStr: "2027-01-25",
-    dateDisplay: "Jan 25 – Feb 1, 2027",
-    dayName: "Mon - Mon",
-    category: "EXAM",
-    title: "Final Examinations",
-    note: "Final Exam Week for Fall 2026 Trimester",
-  },
-  {
-    id: "evt-17",
-    dateStr: "2027-02-04",
-    dateDisplay: "Feb 4, 2027",
-    dayName: "Thu",
-    category: "ACADEMIC",
-    title: "Final Grade Submission Deadline",
-    note: "Last day of Grade Submission",
-  },
-];
+let isParsingAcademicCalendar = false;
 
 // App State
 let completedClasses = new Set();
@@ -784,6 +66,8 @@ const EXAMS_STORAGE_KEY = "calendar_263_completed_exams_v1";
 const LINKS_STORAGE_KEY = "calendar_263_makeup_links_v1";
 const STUDENT_EXAMS_STORAGE_KEY = "calendar_263_student_exams_v1";
 const FACULTY_DUTIES_STORAGE_KEY = "calendar_263_faculty_duties_v1";
+const DYNAMIC_CALENDAR_KEY = "uiu_dynamic_academic_calendar_v1";
+const SCHEDULE_SETTINGS_KEY = "uiu_schedule_time_settings_v1";
 const SYNC_CODE_KEY = "calendar_263_sync_code_v1";
 
 function generateRaw8CharToken() {
@@ -799,9 +83,8 @@ function generateRaw8CharToken() {
 
 async function initSyncCode() {
   let code = localStorage.getItem(SYNC_CODE_KEY);
-  if (!code || code.length < 18) {
-    let candidateCode = `FALL-2026-${generateRaw8CharToken()}`;
-    code = candidateCode;
+  if (!code || code.length < 12) {
+    code = `UIU-CAL-${generateRaw8CharToken()}`;
     localStorage.setItem(SYNC_CODE_KEY, code);
   }
   syncCode = code.toUpperCase();
@@ -811,6 +94,23 @@ async function initSyncCode() {
 
 function loadState() {
   try {
+    const savedCalendar = localStorage.getItem(DYNAMIC_CALENDAR_KEY);
+    if (savedCalendar) {
+      const parsed = JSON.parse(savedCalendar);
+      ALL_CLASSES = Array.isArray(parsed.ALL_CLASSES) ? parsed.ALL_CLASSES : [];
+      MIDTERM_DAYS = Array.isArray(parsed.MIDTERM_DAYS) ? parsed.MIDTERM_DAYS : [];
+      FINAL_DAYS = Array.isArray(parsed.FINAL_DAYS) ? parsed.FINAL_DAYS : [];
+      ACADEMIC_EVENTS = Array.isArray(parsed.ACADEMIC_EVENTS) ? parsed.ACADEMIC_EVENTS : [];
+      calendarMeta = parsed.calendarMeta || calendarMeta;
+    }
+
+    const savedSettings = localStorage.getItem(SCHEDULE_SETTINGS_KEY);
+    if (savedSettings) {
+      const parsedSettings = JSON.parse(savedSettings);
+      if (parsedSettings.startTime) scheduleSettings.startTime = parsedSettings.startTime;
+      if (parsedSettings.cutoffTime) scheduleSettings.cutoffTime = parsedSettings.cutoffTime;
+    }
+
     const savedClasses = localStorage.getItem(STORAGE_KEY);
     if (savedClasses) completedClasses = new Set(JSON.parse(savedClasses));
 
@@ -840,6 +140,20 @@ let isRemoteUpdating = false;
 
 function saveState() {
   try {
+    localStorage.setItem(
+      DYNAMIC_CALENDAR_KEY,
+      JSON.stringify({
+        ALL_CLASSES,
+        MIDTERM_DAYS,
+        FINAL_DAYS,
+        ACADEMIC_EVENTS,
+        calendarMeta,
+      }),
+    );
+    localStorage.setItem(
+      SCHEDULE_SETTINGS_KEY,
+      JSON.stringify(scheduleSettings),
+    );
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedClasses]));
     localStorage.setItem(
       EVENTS_STORAGE_KEY,
@@ -862,6 +176,14 @@ function saveState() {
 
     if (db && syncCode && !isRemoteUpdating) {
       db.ref("UIU_Calendar_263/sync_sessions/" + syncCode).set({
+        calendarData: {
+          ALL_CLASSES,
+          MIDTERM_DAYS,
+          FINAL_DAYS,
+          ACADEMIC_EVENTS,
+          calendarMeta,
+        },
+        scheduleSettings,
         completedClasses: [...completedClasses],
         completedEvents: [...completedEvents],
         completedExams: [...completedExams],
@@ -886,6 +208,19 @@ function setupFirebaseSync() {
     const data = snapshot.val();
     if (data) {
       isRemoteUpdating = true;
+      if (data.calendarData) {
+        ALL_CLASSES = data.calendarData.ALL_CLASSES || [];
+        MIDTERM_DAYS = data.calendarData.MIDTERM_DAYS || [];
+        FINAL_DAYS = data.calendarData.FINAL_DAYS || [];
+        ACADEMIC_EVENTS = data.calendarData.ACADEMIC_EVENTS || [];
+        calendarMeta = data.calendarData.calendarMeta || calendarMeta;
+      }
+      if (data.scheduleSettings) {
+        scheduleSettings = {
+          startTime: data.scheduleSettings.startTime || scheduleSettings.startTime,
+          cutoffTime: data.scheduleSettings.cutoffTime || scheduleSettings.cutoffTime,
+        };
+      }
       completedClasses = new Set(data.completedClasses || []);
       completedEvents = new Set(data.completedEvents || []);
       completedExams = new Set(data.completedExams || []);
@@ -895,6 +230,7 @@ function setupFirebaseSync() {
       facultyExamDuties = data.facultyExamDuties || {};
 
       syncPastClassesAndEvents();
+      updateHeaderAndBanners();
       renderCalendar();
       renderDashboard();
       renderEvaluations();
@@ -907,10 +243,97 @@ function setupFirebaseSync() {
   });
 }
 
+function formatTime12h(time24) {
+  const [hStr, mStr] = (time24 || "16:30").split(":");
+  let h = parseInt(hStr, 10);
+  const m = mStr || "00";
+  const ampm = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${h}:${m} ${ampm}`;
+}
+
+function updateHeaderAndBanners() {
+  const titleEl = document.getElementById("header-app-title");
+  const subEl = document.getElementById("header-term-subtitle");
+  const cutoffTextEl = document.getElementById("auto-sync-cutoff-text");
+  const nextTermEl = document.getElementById("next-trimester-badge");
+  const midTitleEl = document.getElementById("midterm-section-title");
+  const midDaysEl = document.getElementById("midterm-section-days");
+  const finTitleEl = document.getElementById("final-section-title");
+  const finDaysEl = document.getElementById("final-section-days");
+  const makeupTitleEl = document.getElementById("makeup-schedule-title");
+
+  if (titleEl) {
+    titleEl.textContent = calendarMeta.trimesterCode
+      ? `UIU Calendar ${calendarMeta.trimesterCode}`
+      : "UIU Academic Tracker";
+  }
+  if (subEl) {
+    subEl.textContent = calendarMeta.termName
+      ? `${calendarMeta.termName} academic term`
+      : "Upload academic calendar PDF";
+  }
+  if (cutoffTextEl) {
+    cutoffTextEl.textContent = `Dates that have passed (after ${formatTime12h(scheduleSettings.cutoffTime)}) are marked completed automatically.`;
+  }
+  if (nextTermEl) {
+    nextTermEl.textContent = calendarMeta.nextTrimesterText || "Auto-synced";
+  }
+
+  const midEvent = ACADEMIC_EVENTS.find(
+    (e) => e.category === "EXAM" && /mid/i.test(e.title),
+  );
+  const finEvent = ACADEMIC_EVENTS.find(
+    (e) => e.category === "EXAM" && /final/i.test(e.title),
+  );
+  if (midTitleEl) {
+    midTitleEl.textContent = midEvent
+      ? `Mid-Term Examination Schedule (${midEvent.dateDisplay})`
+      : "Mid-Term Examination Schedule";
+  }
+  if (midDaysEl) {
+    midDaysEl.textContent = `${MIDTERM_DAYS.length} day${MIDTERM_DAYS.length === 1 ? "" : "s"}`;
+  }
+  if (finTitleEl) {
+    finTitleEl.textContent = finEvent
+      ? `Final Examination Window Schedule (${finEvent.dateDisplay})`
+      : "Final Examination Window Schedule";
+  }
+  if (finDaysEl) {
+    finDaysEl.textContent = `${FINAL_DAYS.length} day${FINAL_DAYS.length === 1 ? "" : "s"}`;
+  }
+  if (makeupTitleEl) {
+    const makeupCount = ALL_CLASSES.filter((c) => c.isMakeup).length;
+    makeupTitleEl.textContent =
+      makeupCount > 0
+        ? `Online makeup schedule (${makeupCount} class${makeupCount === 1 ? "" : "es"})`
+        : "Online makeup schedule";
+  }
+}
+
+function updateScheduleTimeSettings() {
+  const startEl = document.getElementById("setting-start-time");
+  const cutoffEl = document.getElementById("setting-cutoff-time");
+  if (startEl && startEl.value) scheduleSettings.startTime = startEl.value;
+  if (cutoffEl && cutoffEl.value) scheduleSettings.cutoffTime = cutoffEl.value;
+
+  saveState();
+  syncPastClassesAndEvents();
+  updateHeaderAndBanners();
+  renderCalendar();
+  renderDashboard();
+  renderEvaluations();
+  renderEvents();
+}
+
 function openSyncModal() {
   const modal = document.getElementById("sync-modal");
   const displayEl = document.getElementById("sync-code-display");
+  const startEl = document.getElementById("setting-start-time");
+  const cutoffEl = document.getElementById("setting-cutoff-time");
   if (displayEl) displayEl.innerText = syncCode || "GENERATING...";
+  if (startEl) startEl.value = scheduleSettings.startTime || "08:30";
+  if (cutoffEl) cutoffEl.value = scheduleSettings.cutoffTime || "16:30";
   if (modal) modal.classList.remove("hidden");
 }
 
@@ -1057,14 +480,15 @@ function setFilter(filter) {
   renderCalendar();
 }
 
-// Check if Date and Cutoff Time (4:30 PM / 16:30) Have Passed
+// Check if Date and configured cutoff time have passed
 function isDatePassed(dateStr) {
+  if (!dateStr) return false;
   const now = new Date();
-
-  // Set target class date with 4:30 PM (16:30:00) cutoff time
-  const targetCutoff = new Date(dateStr);
-  targetCutoff.setHours(16, 30, 0, 0);
-
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const [cutH, cutM] = (scheduleSettings.cutoffTime || "16:30")
+    .split(":")
+    .map(Number);
+  const targetCutoff = new Date(y, m - 1, d, cutH, cutM, 0, 0);
   return now >= targetCutoff;
 }
 
@@ -1079,8 +503,50 @@ function isTodayDate(dateStr) {
 function isClassOngoing(dateStr) {
   if (!isTodayDate(dateStr) || isDatePassed(dateStr)) return false;
   const [y, m, d] = dateStr.split("-").map(Number);
-  const startCutoff = new Date(y, m - 1, d, 8, 30, 0, 0);
+  const [startH, startM] = (scheduleSettings.startTime || "08:30")
+    .split(":")
+    .map(Number);
+  const startCutoff = new Date(y, m - 1, d, startH, startM, 0, 0);
   return new Date() >= startCutoff;
+}
+
+function renderCalendarSkeleton(container) {
+  container.innerHTML = [0, 1]
+    .map(
+      () => `
+      <div class="rounded-2xl border border-[#171717]/[0.08] bg-[#ffffff] p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3 bg-[#f4f4f5] p-3.5 rounded-xl">
+          <div class="flex items-center gap-2.5">
+            <div class="skeleton-block w-5 h-5"></div>
+            <div class="skeleton-block w-32 h-5"></div>
+            <div class="skeleton-block w-20 h-5 rounded-full"></div>
+          </div>
+          <div class="skeleton-block w-24 h-6 rounded-lg"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-3.5">
+          ${Array.from({ length: 5 })
+          .map(
+            () => `
+              <div class="p-3.5 rounded-xl border border-[#171717]/[0.08] bg-[#f4f4f5]/50 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="skeleton-block w-16 h-4"></div>
+                  <div class="skeleton-block w-10 h-4"></div>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="skeleton-block w-24 h-3.5"></div>
+                  <div class="skeleton-block w-20 h-3"></div>
+                </div>
+                <div class="pt-2 border-t border-[#171717]/[0.06] flex items-center justify-between">
+                  <div class="skeleton-block w-20 h-6"></div>
+                  <div class="skeleton-block w-14 h-4"></div>
+                </div>
+              </div>`,
+          )
+          .join("")}
+        </div>
+      </div>`,
+    )
+    .join("");
 }
 
 function renderCalendar() {
@@ -1088,44 +554,70 @@ function renderCalendar() {
   if (!container) return;
   container.innerHTML = "";
 
-  const months = ["OCT", "NOV", "DEC", "JAN"];
-  const monthTitles = {
-    OCT: "October 2026",
-    NOV: "November 2026",
-    DEC: "December 2026",
-    JAN: "January 2027",
-  };
+  if (isParsingAcademicCalendar) {
+    renderCalendarSkeleton(container);
+    return;
+  }
 
-  // Map month key to Year-Month (YYYY-MM) for exact date checking
-  const monthDates = {
-    OCT: { year: 2026, monthIndex: 9 }, // October (0-indexed 9)
-    NOV: { year: 2026, monthIndex: 10 }, // November (0-indexed 10)
-    DEC: { year: 2026, monthIndex: 11 }, // December (0-indexed 11)
-    JAN: { year: 2027, monthIndex: 0 }, // January (0-indexed 0)
-  };
+  if (ALL_CLASSES.length === 0 && ACADEMIC_EVENTS.length === 0) {
+    const isFileProtocol = window.location.protocol === "file:";
+    container.innerHTML = `
+      <div class="glass-card p-8 sm:p-10 rounded-2xl text-center space-y-4">
+        <div class="w-12 h-12 rounded-2xl bg-[#f0f9ff] text-[#0284c7] border border-[#0284c7]/20 flex items-center justify-center mx-auto">
+          <i data-lucide="calendar-clock" class="w-6 h-6"></i>
+        </div>
+        <div class="space-y-1.5 max-w-md mx-auto">
+          <h2 class="text-sm sm:text-base font-semibold text-[#171717]">
+            ${isFileProtocol ? "Local File Mode Detected" : "Academic Calendar Unavailable"}
+          </h2>
+          <p class="text-xs text-[#525252] leading-relaxed">
+            ${
+              isFileProtocol
+                ? `Browsers block automatic <span class="font-mono text-[#171717]">fetch()</span> when opening <span class="font-mono text-[#171717]">index.html</span> directly via <span class="font-mono">file://</span>. Serve via Live Server / HTTP, or select <span class="font-mono text-[#171717]">${ACADEMIC_CALENDAR_PDF_URL}</span> once below:`
+                : `Could not load <span class="font-mono text-[#171717]">${ACADEMIC_CALENDAR_PDF_URL}</span>. Ensure the hosted PDF is accessible.`
+            }
+          </p>
+        </div>
+        ${
+          isFileProtocol
+            ? `<div>
+                <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-xl transition-colors duration-150">
+                  <i data-lucide="file-up" class="w-4 h-4"></i>
+                  <span>Load ${ACADEMIC_CALENDAR_PDF_URL}</span>
+                  <input type="file" accept=".pdf,application/pdf" class="hidden" onchange="handleHostCalendarPdfUpload(this)" />
+                </label>
+              </div>`
+            : ""
+        }
+      </div>`;
+    const qComp = document.getElementById("quick-completed-count");
+    const qRem = document.getElementById("quick-remaining-count");
+    if (qComp) qComp.innerText = "0";
+    if (qRem) qRem.innerText = "0";
+    lucide.createIcons();
+    return;
+  }
 
-  const monthThemeMap = {
-    OCT: {
-      cardBg:
-        "bg-gradient-to-br from-indigo-50/90 via-purple-50/50 to-indigo-50/90 border-indigo-200/80",
-      headerGrad: "from-indigo-600 via-indigo-700 to-purple-700 text-white",
-    },
-    NOV: {
-      cardBg:
-        "bg-gradient-to-br from-amber-50/90 via-orange-50/50 to-amber-50/90 border-amber-200/80",
-      headerGrad: "from-amber-600 via-orange-600 to-red-600 text-white",
-    },
-    DEC: {
-      cardBg:
-        "bg-gradient-to-br from-emerald-50/90 via-teal-50/50 to-emerald-50/90 border-emerald-200/80",
-      headerGrad: "from-emerald-600 via-teal-700 to-cyan-700 text-white",
-    },
-    JAN: {
-      cardBg:
-        "bg-gradient-to-br from-blue-50/90 via-sky-50/50 to-blue-50/90 border-blue-200/80",
-      headerGrad: "from-blue-600 via-sky-600 to-indigo-700 text-white",
-    },
-  };
+  // Derive sorted unique YYYY-MM month keys dynamically from classes & exam dates
+  const monthKeySet = new Set();
+  ALL_CLASSES.forEach((c) => {
+    if (c.dateStr) monthKeySet.add(c.dateStr.slice(0, 7));
+  });
+  [MIDTERM_DAYS[0], FINAL_DAYS[0]].forEach((d) => {
+    if (d && d.dateStr) monthKeySet.add(d.dateStr.slice(0, 7));
+  });
+
+  const months = Array.from(monthKeySet).sort();
+  const monthTitles = {};
+  const monthDates = {};
+  months.forEach((key) => {
+    const [y, mo] = key.split("-").map(Number);
+    monthDates[key] = { year: y, monthIndex: mo - 1 };
+    monthTitles[key] = new Date(y, mo - 1, 1).toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+    });
+  });
 
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -1167,13 +659,8 @@ function renderCalendar() {
 
   const getMonthKeyForDateStr = (dateStr) => {
     if (!dateStr) return null;
-    const [y, mo] = dateStr.split("-").map(Number);
-    return (
-      months.find(
-        (key) =>
-          monthDates[key].year === y && monthDates[key].monthIndex === mo - 1,
-      ) || null
-    );
+    const key = dateStr.slice(0, 7);
+    return months.includes(key) ? key : null;
   };
 
   const startEvent = ACADEMIC_EVENTS.find(
@@ -1246,8 +733,8 @@ function renderCalendar() {
         : null;
   const trimesterEndShort = formatDateFromStr(trimesterEndDateStr, false);
 
-  const getFilteredClassesForMonth = (m) =>
-    ALL_CLASSES.filter((c) => c.month === m).filter((c) => {
+  const getFilteredClassesForMonth = (monthKey) =>
+    ALL_CLASSES.filter((c) => c.dateStr && c.dateStr.slice(0, 7) === monthKey).filter((c) => {
       if (currentFilter === "ALL") return true;
       if (currentFilter === "MAKEUP") return c.isMakeup;
       if (currentFilter === "SAT-TUE")
@@ -1290,31 +777,30 @@ function renderCalendar() {
         targetMonthObj.monthIndex < currentMonthIdx);
 
     const endedMonthBadgeHtml = isMonthEnded
-      ? `<span class="text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-slate-950 px-2.5 py-0.5 rounded-full shadow-sm">Completed</span>`
+      ? `<span class="text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-slate-950 px-2 py-0.5 rounded-full shadow-sm whitespace-nowrap shrink-0">Completed</span>`
       : ``;
 
-    const theme = monthThemeMap[m];
     const monthSection = document.createElement("div");
     monthSection.id = `month-card-${m}`;
-    monthSection.className = `rounded-3xl border-2 shadow-sm p-5 space-y-4 ${theme.cardBg}`;
+    monthSection.className = `rounded-3xl border-2 shadow-sm p-3.5 sm:p-5 space-y-4`;
 
     // Header Badges
     const currentMonthBadgeHtml = isCurrentMonth
-      ? `<span class="text-[10px] font-black uppercase tracking-wider bg-blue-300 text-slate-950 px-2.5 py-0.5 rounded-full shadow-sm">Current Month</span>`
+      ? `<span class="text-[10px] font-black uppercase tracking-wider bg-blue-300 text-slate-950 px-2 py-0.5 rounded-full shadow-sm whitespace-nowrap shrink-0">Current Month</span>`
       : ``;
 
     monthSection.innerHTML = `
-      <button onclick="toggleSection('month-sec-${m}')" class="w-full flex items-center justify-between bg-gradient-to-r ${theme.headerGrad} p-3.5 rounded-2xl shadow-sm cursor-pointer hover:opacity-95 transition-opacity">
-        <div class="flex items-center gap-2.5">
-          <i data-lucide="calendar" class="w-5 h-5 opacity-90"></i>
-          <h2 class="text-base font-extrabold tracking-wide">${monthTitles[m]}</h2>
+      <button onclick="toggleSection('month-sec-${m}')" class="w-full flex flex-wrap items-center justify-between gap-2.5 p-3 sm:p-3.5 rounded-2xl shadow-sm cursor-pointer hover:opacity-95 transition-opacity text-left">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+          <i data-lucide="calendar" class="w-4 h-4 sm:w-5 sm:h-5 opacity-90 shrink-0"></i>
+          <h2 class="text-sm sm:text-base font-extrabold tracking-wide whitespace-nowrap">${monthTitles[m]}</h2>
           ${currentMonthBadgeHtml}
           ${endedMonthBadgeHtml}
-          <span class="text-[11px] font-bold bg-white/20 backdrop-blur-md text-white px-2.5 py-0.5 rounded-full border border-white/30">${monthUpcomingCount} Upcoming</span>
+          <span class="text-[10px] sm:text-[11px] font-bold bg-white/20 backdrop-blur-md text-white px-2 sm:px-2.5 py-0.5 rounded-full border border-white/30 whitespace-nowrap shrink-0">${monthUpcomingCount} Upcoming</span>
         </div>
-        <div class="flex items-center gap-3">
-          <span class="text-xs font-bold bg-white/20 backdrop-blur-md text-white px-3 py-1 rounded-xl border border-white/30">${monthCompletedCount} / ${monthTotalCount} Done</span>
-          <i id="month-sec-${m}-arrow" data-lucide="chevron-down" class="w-5 h-5 transform transition-transform ${isMonthEnded ? "" : "rotate-180"}"></i>
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto">
+          <span class="text-[11px] sm:text-xs font-bold bg-white/20 backdrop-blur-md text-white px-2.5 sm:px-3 py-1 rounded-xl border border-white/30 whitespace-nowrap">${monthCompletedCount} / ${monthTotalCount} Done</span>
+          <i id="month-sec-${m}-arrow" data-lucide="chevron-down" class="w-4 h-4 sm:w-5 sm:h-5 transform transition-transform shrink-0 ${isMonthEnded ? "" : "rotate-180"}"></i>
         </div>
       </button>
       <div id="month-sec-${m}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-3.5 transition-all ${isMonthEnded ? "hidden" : ""}"></div>
@@ -1514,7 +1000,7 @@ function renderCalendar() {
           ? `<button disabled class="text-[10px] font-bold text-slate-400 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded cursor-not-allowed flex items-center gap-0.5">
                   <i data-lucide="lock" class="w-3 h-3"></i> Locked
                  </button>`
-          : `<button onclick="openEvalModal('${item.id}', '${item.month} ${item.dayNum}, 2026', event)" class="text-[10px] font-bold text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded transition-colors flex items-center gap-0.5">
+          : `<button onclick="openEvalModal('${item.id}', '${item.month} ${item.dayNum}, ${item.dateStr.slice(0, 4)}', event)" class="text-[10px] font-bold text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded transition-colors flex items-center gap-0.5">
                   <i data-lucide="plus" class="w-3 h-3"></i> Assessment
                  </button>`
         }
@@ -1631,22 +1117,10 @@ function createExamCalendarTile(exam) {
 }
 
 function scrollToCurrentDay() {
-  const months = ["OCT", "NOV", "DEC", "JAN"];
-  const monthDates = {
-    OCT: { year: 2026, monthIndex: 9 },
-    NOV: { year: 2026, monthIndex: 10 },
-    DEC: { year: 2026, monthIndex: 11 },
-    JAN: { year: 2027, monthIndex: 0 },
-  };
-
   const now = new Date();
   const currentYear = now.getFullYear();
-  const currentMonthIdx = now.getMonth();
-
-  const currentMonthKey = months.find((m) => {
-    const obj = monthDates[m];
-    return obj.year === currentYear && obj.monthIndex === currentMonthIdx;
-  });
+  const currentMonthStr = String(now.getMonth() + 1).padStart(2, "0");
+  const currentMonthKey = `${currentYear}-${currentMonthStr}`;
 
   // Prefer today's class tile, then an ongoing exam tile, then the next upcoming class tile, then the current month card
   const targetEl =
@@ -1654,7 +1128,7 @@ function scrollToCurrentDay() {
     document.getElementById("ongoing-calendar-tile") ||
     document.querySelector('#calendar-container [data-exam-ongoing="true"]') ||
     document.getElementById("first-pending-calendar-tile") ||
-    (currentMonthKey ? document.getElementById(`month-card-${currentMonthKey}`) : null);
+    document.getElementById(`month-card-${currentMonthKey}`);
 
   if (targetEl) {
     setTimeout(() => {
@@ -1713,12 +1187,12 @@ function renderDashboardTimeline() {
     }
 
     row.className = `p-3 rounded-xl border flex items-center justify-between gap-3 text-xs font-semibold transition-all ${isDone
-        ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
-        : isOngoing
-          ? "bg-violet-50/70 border-violet-300 text-slate-900 border-l-4 border-l-violet-600"
-          : isFirstPendingItem
-            ? "bg-gradient-to-r from-amber-50/90 via-white to-white border-amber-300 text-slate-900 shadow-md shadow-amber-500/10 ring-2 ring-amber-400/50 animate-pulse border-l-4 border-l-amber-500"
-            : "bg-white border-slate-200 text-slate-800 shadow-2xs"
+      ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+      : isOngoing
+        ? "bg-violet-50/70 border-violet-300 text-slate-900 border-l-4 border-l-violet-600"
+        : isFirstPendingItem
+          ? "bg-gradient-to-r from-amber-50/90 via-white to-white border-amber-300 text-slate-900 shadow-md shadow-amber-500/10 ring-2 ring-amber-400/50 animate-pulse border-l-4 border-l-amber-500"
+          : "bg-white border-slate-200 text-slate-800 shadow-2xs"
       }`;
 
     row.innerHTML = `
@@ -1757,24 +1231,64 @@ function renderDashboardTimeline() {
 }
 
 function renderDashboard() {
-  const total = 48;
-  const done = completedClasses.size;
-  const remaining = total - done;
-  const percentage = Math.round((done / total) * 100);
+  let trackGrid = document.getElementById("track-cards-grid");
+  let timeline = document.getElementById("schedule-timeline");
+  let makeupList = document.getElementById("makeup-schedule-list");
+
+  if (isParsingAcademicCalendar) {
+    if (trackGrid) {
+      trackGrid.innerHTML = Array.from({ length: 4 })
+        .map(
+          () => `
+          <div class="bg-white p-5 rounded-2xl border border-[#171717]/[0.08] space-y-4">
+            <div class="flex justify-between"><div class="skeleton-block w-20 h-4"></div><div class="skeleton-block w-12 h-5"></div></div>
+            <div class="skeleton-block w-28 h-6"></div>
+            <div class="skeleton-block w-full h-2.5"></div>
+            <div class="grid grid-cols-6 gap-1.5">${Array.from({ length: 12 }).map(() => `<div class="skeleton-block h-6"></div>`).join("")}</div>
+          </div>`,
+        )
+        .join("");
+    }
+    if (timeline) {
+      timeline.innerHTML = Array.from({ length: 5 })
+        .map(() => `<div class="skeleton-block h-10 w-full"></div>`)
+        .join("");
+    }
+    if (makeupList) {
+      makeupList.innerHTML = Array.from({ length: 3 })
+        .map(() => `<div class="skeleton-block h-12 w-full"></div>`)
+        .join("");
+    }
+    return;
+  }
+
+  const total = ALL_CLASSES.length;
+  const done = ALL_CLASSES.filter((c) => completedClasses.has(c.id)).length;
+  const remaining = Math.max(0, total - done);
+  const percentage = total > 0 ? Math.round((done / total) * 100) : 0;
 
   const ring = document.getElementById("overall-ring");
   if (ring) ring.setAttribute("stroke-dasharray", `${percentage}, 100`);
 
   const oPct = document.getElementById("overall-percentage");
   const dComp = document.getElementById("dash-completed-total");
+  const dTot = document.getElementById("dash-total-classes");
   const dRem = document.getElementById("dash-remaining-desc");
   if (oPct) oPct.innerText = `${percentage}%`;
   if (dComp) dComp.innerText = done;
-  if (dRem) dRem.innerText = `${remaining} classes remaining for full credit.`;
+  if (dTot) dTot.innerText = `/ ${total}`;
+  if (dRem) {
+    dRem.innerText =
+      total > 0
+        ? `${remaining} classes remaining for full credit.`
+        : "Upload an Academic Calendar PDF to begin.";
+  }
 
   const regularClasses = ALL_CLASSES.filter((c) => !c.isMakeup);
   const makeupClasses = ALL_CLASSES.filter((c) => c.isMakeup);
 
+  const regTotal = regularClasses.length;
+  const makeupTotal = makeupClasses.length;
   const regDone = regularClasses.filter((c) =>
     completedClasses.has(c.id),
   ).length;
@@ -1787,10 +1301,10 @@ function renderDashboard() {
   const mLbl = document.getElementById("makeup-count-label");
   const mBar = document.getElementById("makeup-progress-bar");
 
-  if (rLbl) rLbl.innerText = `${regDone}/43`;
-  if (rBar) rBar.style.width = `${(regDone / 43) * 100}%`;
-  if (mLbl) mLbl.innerText = `${makeupDone}/5`;
-  if (mBar) mBar.style.width = `${(makeupDone / 5) * 100}%`;
+  if (rLbl) rLbl.innerText = `${regDone}/${regTotal}`;
+  if (rBar) rBar.style.width = `${regTotal > 0 ? (regDone / regTotal) * 100 : 0}%`;
+  if (mLbl) mLbl.innerText = `${makeupDone}/${makeupTotal}`;
+  if (mBar) mBar.style.width = `${makeupTotal > 0 ? (makeupDone / makeupTotal) * 100 : 0}%`;
 
   let testCnt = 0,
     presCnt = 0,
@@ -1846,7 +1360,7 @@ function renderDashboard() {
       id: "SAT-TUE",
       name: "SAT/TUE Track",
       total: 24,
-      cols: "grid-cols-12",
+      cols: "grid-cols-6 sm:grid-cols-12",
       isPaired: true,
       tracks: ["SAT", "TUE"],
     },
@@ -1854,13 +1368,13 @@ function renderDashboard() {
       id: "SUN-WED",
       name: "SUN/WED Track",
       total: 24,
-      cols: "grid-cols-12",
+      cols: "grid-cols-6 sm:grid-cols-12",
       isPaired: true,
       tracks: ["SUN", "WED"],
     },
   ];
 
-  const trackGrid = document.getElementById("track-cards-grid");
+  trackGrid = document.getElementById("track-cards-grid");
   if (!trackGrid) return;
   trackGrid.innerHTML = "";
 
@@ -1893,10 +1407,10 @@ function renderDashboard() {
       : [];
     const afterMidClasses = midStartDateStr
       ? trackClasses.filter(
-          (c) =>
-            c.dateStr >= midStartDateStr &&
-            (!finalStartDateStr || c.dateStr < finalStartDateStr),
-        )
+        (c) =>
+          c.dateStr >= midStartDateStr &&
+          (!finalStartDateStr || c.dateStr < finalStartDateStr),
+      )
       : [];
 
     const beforeMidTotal = beforeMidClasses.length;
@@ -1977,7 +1491,7 @@ function renderDashboard() {
   // Add inside renderDashboard()
   renderDashboardTimeline();
 
-  const timeline = document.getElementById("schedule-timeline");
+  timeline = document.getElementById("schedule-timeline");
   if (timeline) {
     timeline.innerHTML = "";
     let foundFirstPending = false;
@@ -1999,13 +1513,13 @@ function renderDashboard() {
         isFirstPendingItem = true;
       }
 
-      item.className = `flex items-center justify-between p-2.5 rounded-xl border text-xs transition-all ${isDone
-          ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
-          : isOngoing
-            ? "bg-violet-50/70 border-violet-300 text-slate-900 border-l-4 border-l-violet-600"
-            : isFirstPendingItem
-              ? "bg-gradient-to-r from-amber-50/90 via-white to-white border-amber-300 text-slate-900 shadow-md shadow-amber-500/10 ring-2 ring-amber-400/50 border-l-4 border-l-amber-500"
-              : "bg-slate-50 border-slate-200 text-slate-800"
+      item.className = `flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border text-xs transition-all ${isDone
+        ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+        : isOngoing
+          ? "bg-violet-50/70 border-violet-300 text-slate-900 border-l-4 border-l-violet-600"
+          : isFirstPendingItem
+            ? "bg-gradient-to-r from-amber-50/90 via-white to-white border-amber-300 text-slate-900 shadow-md shadow-amber-500/10 ring-2 ring-amber-400/50 border-l-4 border-l-amber-500"
+            : "bg-slate-50 border-slate-200 text-slate-800"
         }`;
 
       item.innerHTML = `
@@ -2043,13 +1557,13 @@ function renderDashboard() {
     }, 100);
   }
 
-  const makeupList = document.getElementById("makeup-schedule-list");
+  makeupList = document.getElementById("makeup-schedule-list");
   if (makeupList) {
     makeupList.innerHTML = "";
     makeupClasses.forEach((c) => {
       const isDone = completedClasses.has(c.id);
       const item = document.createElement("div");
-      item.className = `p-3 rounded-xl border flex items-center justify-between ${isDone ? "bg-emerald-50 border-emerald-200" : "bg-amber-50/50 border-amber-200"}`;
+      item.className = `p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${isDone ? "bg-emerald-50 border-emerald-200" : "bg-amber-50/50 border-amber-200"}`;
       item.innerHTML = `
         <div class="flex items-center gap-3">
           <div class="p-2 rounded-lg bg-amber-100 text-amber-700">
@@ -2086,7 +1600,7 @@ function openEvalModal(dateId, dateDisplay, event) {
   const modal = document.getElementById("eval-modal");
 
   if (dId) dId.value = dateId;
-  if (dStr) dStr.value = classObj ? classObj.dateStr : "2026-10-27";
+  if (dStr) dStr.value = classObj ? classObj.dateStr : ALL_CLASSES[0]?.dateStr || "";
   if (dDisp) dDisp.value = dateDisplay;
   if (modal) modal.classList.remove("hidden");
 }
@@ -2915,8 +2429,8 @@ function saveFacultyDuty(event) {
   const existingDetails =
     facultyExamDuties[dayId] && Array.isArray(facultyExamDuties[dayId].details)
       ? facultyExamDuties[dayId].details.filter((det) =>
-          selectedSlots.includes(det.slot),
-        )
+        selectedSlots.includes(det.slot),
+      )
       : null;
 
   facultyExamDuties[dayId] = {
@@ -2945,7 +2459,7 @@ function clearFacultyDuty() {
 function isPdfImportedDuty(duty) {
   return Boolean(
     duty &&
-      (duty.fromPdf || (Array.isArray(duty.details) && duty.details.length > 0)),
+    (duty.fromPdf || (Array.isArray(duty.details) && duty.details.length > 0)),
   );
 }
 
@@ -3010,8 +2524,8 @@ function renderExamDaysList(containerEl, daysList, today) {
       dutyDetails.length > 0
         ? `<div id="duty-details-${d.id}" class="hidden mt-1.5 space-y-1">
             ${dutyDetails
-              .map(
-                (det) => `
+          .map(
+            (det) => `
                   <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-white px-2.5 py-1.5 rounded-lg border border-amber-200/80">
                     <div class="flex flex-wrap items-center gap-1.5 min-w-0">
                       <span class="font-medium text-slate-900">${det.courseCode || "Course N/A"}</span>
@@ -3020,8 +2534,8 @@ function renderExamDaysList(containerEl, daysList, today) {
                     </div>
                     <span class="text-[10px] font-mono text-slate-500 shrink-0">${det.slot}</span>
                   </div>`,
-              )
-              .join("")}
+          )
+          .join("")}
           </div>`
         : "";
 
@@ -3045,18 +2559,18 @@ function renderExamDaysList(containerEl, daysList, today) {
         </div>
         <div class="flex items-center gap-1.5">
           ${isDone
-            ? `<button type="button" disabled class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed inline-flex items-center gap-1">
+        ? `<button type="button" disabled class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed inline-flex items-center gap-1">
                 <i data-lucide="lock" class="w-3 h-3"></i> Locked
               </button>`
-            : `<button onclick="openStudentExamModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-colors">
+        : `<button onclick="openStudentExamModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-colors">
                 + Student Exam
               </button>
               ${isPdfImportedDuty(facultyDuty)
-                ? ""
-                : `<button onclick="openFacultyDutyModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors">
+          ? ""
+          : `<button onclick="openFacultyDutyModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors">
                     ${facultyDuty ? "Edit Duty" : "+ Faculty Duty"}
                   </button>`}`
-          }
+      }
         </div>
       </div>
       ${studentHtml}
@@ -3173,8 +2687,8 @@ function createEvaluationItem(ev, today) {
 
   const item = document.createElement("div");
   item.className = `p-4 rounded-2xl border-2 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 select-none ${isPast
-      ? "bg-rose-50/40 border-rose-200 opacity-80"
-      : "bg-white border-slate-200 hover:border-brand-300 shadow-sm"
+    ? "bg-rose-50/40 border-rose-200 opacity-80"
+    : "bg-white border-slate-200 hover:border-brand-300 shadow-sm"
     }`;
 
   item.innerHTML = `
@@ -3393,6 +2907,42 @@ function renderEvents() {
   container.innerHTML = "";
   if (bannerContainer) bannerContainer.innerHTML = "";
 
+  if (isParsingAcademicCalendar) {
+    container.innerHTML = Array.from({ length: 5 })
+      .map(
+        () => `
+        <div class="p-4 rounded-2xl border border-[#171717]/[0.08] bg-white flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5 flex-1">
+            <div class="skeleton-block w-10 h-10 rounded-xl shrink-0"></div>
+            <div class="space-y-2 flex-1">
+              <div class="skeleton-block w-40 h-3.5"></div>
+              <div class="skeleton-block w-56 h-4"></div>
+            </div>
+          </div>
+          <div class="skeleton-block w-24 h-7 rounded-xl shrink-0"></div>
+        </div>`,
+      )
+      .join("");
+    return;
+  }
+
+  if (ACADEMIC_EVENTS.length === 0) {
+    container.innerHTML = `
+      <div class="glass-card p-8 text-center rounded-2xl space-y-3">
+        <div class="w-10 h-10 rounded-xl bg-[#f0f9ff] text-[#0284c7] flex items-center justify-center mx-auto">
+          <i data-lucide="calendar-days" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-xs font-semibold text-[#171717]">No Academic Events Loaded</h3>
+        <p class="text-[11px] text-[#737373] max-w-sm mx-auto">
+          Academic events will appear once the hosted Academic Calendar PDF is loaded.
+        </p>
+      </div>`;
+    const navEvtBadge = document.getElementById("nav-events-badge");
+    if (navEvtBadge) navEvtBadge.classList.add("hidden");
+    lucide.createIcons();
+    return;
+  }
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -3606,10 +3156,10 @@ function renderEvents() {
       firstPendingAssigned = true;
     }
     item.className = `p-4 rounded-2xl border-2 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 select-none ${isDone
-        ? "bg-emerald-50/80 border-emerald-400 opacity-80"
-        : isUrgentNonHoliday
-          ? "bg-rose-50/60 border-rose-300 shadow-md shadow-rose-500/10"
-          : "bg-white border-slate-200 hover:border-brand-300 shadow-sm"
+      ? "bg-emerald-50/80 border-emerald-400 opacity-80"
+      : isUrgentNonHoliday
+        ? "bg-rose-50/60 border-rose-300 shadow-md shadow-rose-500/10"
+        : "bg-white border-slate-200 hover:border-brand-300 shadow-sm"
       }`;
 
     item.innerHTML = `
@@ -3719,21 +3269,578 @@ window.addEventListener(
   async () => {
     await initSyncCode();
     loadState();
-    syncPastClassesAndEvents();
-    renderCalendar();
-    renderDashboard();
-    renderEvaluations();
-    applyDefaultExamSectionState();
-    renderEvents();
+    if (
+      ALL_CLASSES.length === 0 ||
+      calendarMeta.sourceFileName !== ACADEMIC_CALENDAR_PDF_URL
+    ) {
+      await loadHostedAcademicCalendarPdf();
+    } else {
+      syncPastClassesAndEvents();
+      updateHeaderAndBanners();
+      renderCalendar();
+      renderDashboard();
+      renderEvaluations();
+      applyDefaultExamSectionState();
+      renderEvents();
+    }
     updateNavigation();
     setupFirebaseSync();
     if (currentPage === "calendar") {
       scrollToCurrentDay();
     }
+    const isAdminMode = new URLSearchParams(window.location.search).get("admin") === "1";
+    if (isAdminMode) {
+      const desktopActions = document.querySelector("header .hidden.lg\\:flex.items-center.gap-2");
+      if (desktopActions && !document.getElementById("host-pdf-upload-input")) {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.id = "host-pdf-upload-input";
+        input.accept = ".pdf,application/pdf";
+        input.className = "hidden";
+        input.onchange = () => handleHostCalendarPdfUpload(input);
+        document.body.appendChild(input);
+
+        const label = document.createElement("label");
+        label.htmlFor = "host-pdf-upload-input";
+        label.className =
+          "cursor-pointer flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150";
+        label.innerHTML = `<i data-lucide="file-up" class="w-4 h-4"></i><span>Host PDF</span>`;
+        desktopActions.prepend(label);
+      }
+    }
     lucide.createIcons();
   },
-  60000,
-); // 60 seconds delay to ensure Firebase is initialized
+);
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function toLocalDateStr(dt) {
+  return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+}
+
+function deriveTrimesterCode(season, yearStr) {
+  const yy = String(yearStr).slice(-2);
+  const s = (season || "").toLowerCase();
+  const num = s.startsWith("sp") ? "1" : s.startsWith("su") ? "2" : "3";
+  return `${yy}${num}`;
+}
+
+function normalizeCalendarOcrText(raw) {
+  return raw
+    .replace(/\r/g, "")
+    .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(\d)/gi, "$1 $2")
+    .replace(/\b(\d)[lI]\b/g, "$11")
+    .replace(/\b([123])[lI]\b/g, "$11")
+    .replace(/(\d{1,2})\.(\d{4})\b/g, "$1, $2")
+    .replace(/(\d{1,2}),(\d{4})\b/g, "$1, $2")
+    .replace(/\bJan2l\b/gi, "Jan 21")
+    .replace(/\bDec\s*3l\b/gi, "Dec 31");
+}
+
+function parseMonthAbbr(name) {
+  const map = {
+    jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+    jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+  };
+  return map[(name || "").toLowerCase().slice(0, 3)] ?? null;
+}
+
+function categorizeAcademicEvent(title) {
+  if (/holiday/i.test(title)) return "HOLIDAY";
+  if (/mid-?term\s*exam|final\s*exam/i.test(title)) return "EXAM";
+  if (/installment|tuition|payment/i.test(title)) return "PAYMENT";
+  return "ACADEMIC";
+}
+
+async function extractLinesFromAcademicPdf(file, onProgress) {
+  if (typeof pdfjsLib === "undefined") {
+    throw new Error("PDF.js library failed to load.");
+  }
+  const buffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+
+  let allLines = [];
+  let fullText = "";
+
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    const lines = groupPdfItemsIntoLines(tc.items);
+    const pageLines = lines.map((l) => l.items.map((i) => i.str).join(" "));
+    allLines.push(...pageLines);
+    fullText += pageLines.join("\n") + "\n";
+  }
+
+  const dateLineMatches = allLines.filter((l) =>
+    /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s*\d/i.test(l.trim()),
+  );
+
+  // Fallback to Tesseract.js OCR if the PDF has no usable text layer (pure scan)
+  if ((fullText.trim().length < 150 || dateLineMatches.length < 5) && typeof Tesseract !== "undefined") {
+    allLines = [];
+    fullText = "";
+    for (let p = 1; p <= pdf.numPages; p++) {
+      if (onProgress) onProgress(`Running OCR on page ${p} of ${pdf.numPages}...`);
+      const page = await pdf.getPage(p);
+      const viewport = page.getViewport({ scale: 2.0 });
+      const canvas = document.createElement("canvas");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext("2d");
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      const result = await Tesseract.recognize(canvas, "eng");
+      const ocrLines = (result.data.text || "").split("\n").map((s) => s.trim()).filter(Boolean);
+      allLines.push(...ocrLines);
+      fullText += result.data.text + "\n";
+    }
+  }
+
+  return { lines: allLines, fullText };
+}
+
+function buildScheduleFromAcademicLines(lines, fullText, fileName) {
+  const normalizedFull = normalizeCalendarOcrText(fullText);
+  const termMatch = normalizedFull.match(
+    /(Fall|Spring|Summer)\s+(20\d{2})\s+Trimester/i,
+  );
+  const termName = termMatch
+    ? `${termMatch[1][0].toUpperCase()}${termMatch[1].slice(1).toLowerCase()} ${termMatch[2]}`
+    : "Academic Term";
+  const trimesterCode = termMatch
+    ? deriveTrimesterCode(termMatch[1], termMatch[2])
+    : "";
+
+  const nextMatch = normalizedFull.match(
+    /Classes\s+of\s+(Fall|Spring|Summer)\s+(20\d{2})\s+Trimester\s+will\s+Begin[:\s]+([A-Za-z]+\s+\d{1,2},?\s*\d{4}(?:\s*\([A-Za-z]+\))?)/i,
+  );
+  const nextTrimesterText = nextMatch
+    ? `Next: ${nextMatch[1]} ${nextMatch[2]} (${deriveTrimesterCode(nextMatch[1], nextMatch[2])}) · ${nextMatch[3].replace(/\s+/g, " ").trim()}`
+    : "";
+
+  // Parse raw date-prefixed rows
+  const rawRows = [];
+  const rangeCrossMonthRe =
+    /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})\s*[-–]\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s*(\d{4})\b(.*)$/i;
+  const rangeSameMonthRe =
+    /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})\s*[-–]\s*(\d{1,2}),?\s*(\d{4})\b(.*)$/i;
+  const singleDateRe =
+    /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s*(\d{4})\b(.*)$/i;
+
+  let currentRow = null;
+  for (const rawLine of lines) {
+    const line = normalizeCalendarOcrText(rawLine).trim();
+    if (!line) continue;
+    if (/^(\*+|NOTE:|Revised\s+\d|Classes\s+of\s+|Admission\s+Test|Transportation|UIU\s+will\s+remain)/i.test(line)) {
+      if (currentRow) {
+        rawRows.push(currentRow);
+        currentRow = null;
+      }
+      continue;
+    }
+
+    let m;
+    if ((m = line.match(rangeCrossMonthRe))) {
+      if (currentRow) rawRows.push(currentRow);
+      currentRow = {
+        startMonth: parseMonthAbbr(m[1]),
+        startDay: parseInt(m[2], 10),
+        endMonth: parseMonthAbbr(m[3]),
+        endDay: parseInt(m[4], 10),
+        year: parseInt(m[5], 10),
+        rest: m[6].trim(),
+      };
+    } else if ((m = line.match(rangeSameMonthRe))) {
+      if (currentRow) rawRows.push(currentRow);
+      currentRow = {
+        startMonth: parseMonthAbbr(m[1]),
+        startDay: parseInt(m[2], 10),
+        endMonth: parseMonthAbbr(m[1]),
+        endDay: parseInt(m[3], 10),
+        year: parseInt(m[4], 10),
+        rest: m[5].trim(),
+      };
+    } else if ((m = line.match(singleDateRe))) {
+      if (currentRow) rawRows.push(currentRow);
+      const mo = parseMonthAbbr(m[1]);
+      const dy = parseInt(m[2], 10);
+      currentRow = {
+        startMonth: mo,
+        startDay: dy,
+        endMonth: mo,
+        endDay: dy,
+        year: parseInt(m[3], 10),
+        rest: m[4].trim(),
+      };
+    } else if (currentRow && !/^(Sat|Sun|Mon|Tue|Wed|Thu|Fri)\b/i.test(line) === false) {
+      currentRow.rest += " " + line;
+    } else if (currentRow && !/United International|Revised Academic|Undergraduate Programs|BBA,/i.test(line)) {
+      currentRow.rest += " " + line;
+    }
+  }
+  if (currentRow) rawRows.push(currentRow);
+
+  // Determine chronological base year to fix printed/OCR year typos (e.g. Dec 25.2027 inside Fall 2026)
+  const baseYear = termMatch
+    ? parseInt(termMatch[2], 10)
+    : rawRows[0]
+      ? rawRows[0].year
+      : new Date().getFullYear();
+  const baseStartMonth = rawRows[0] ? rawRows[0].startMonth : 0;
+
+  const resolveYear = (monthIdx) =>
+    monthIdx < baseStartMonth ? baseYear + 1 : baseYear;
+
+  const events = [];
+  const onlineMakeups = [];
+  const holidayDates = new Set();
+  const blockedRanges = [];
+  let classesBeginDateStr = null;
+  let midRange = null;
+  let finalRange = null;
+
+  rawRows.forEach((row, idx) => {
+    const startYear = resolveYear(row.startMonth);
+    const endYear =
+      row.endMonth < row.startMonth ? startYear + 1 : resolveYear(row.endMonth);
+    const startDt = new Date(startYear, row.startMonth, row.startDay);
+    const endDt = new Date(endYear, row.endMonth, row.endDay);
+    const startDateStr = toLocalDateStr(startDt);
+    const endDateStr = toLocalDateStr(endDt);
+
+    // Extract optional leading day-name token (e.g. "Tue", "Sat - Sat", "Thu - Sun")
+    let dayName = startDt.toLocaleDateString("en-US", { weekday: "short" });
+    let desc = row.rest.trim();
+    const dayPrefix = desc.match(
+      /^((?:Sat|Sun|Mon|Tue|Wed|Thu|Fri)(?:\s*[-–]\s*(?:Sat|Sun|Mon|Tue|Wed|Thu|Fri))?)\b\s*(.*)$/i,
+    );
+    if (dayPrefix) {
+      dayName = dayPrefix[1].replace(/\s*[-–]\s*/, " - ");
+      desc = dayPrefix[2].trim();
+    }
+    if (!desc) return;
+
+    const makeupMatch = desc.match(
+      /Regular\s+(Saturday|Sunday|Tuesday|Wednesday)\s+Class\s*\(?online\)?/i,
+    );
+    if (makeupMatch) {
+      const trackMap = {
+        saturday: "SAT",
+        sunday: "SUN",
+        tuesday: "TUE",
+        wednesday: "WED",
+      };
+      const track = trackMap[makeupMatch[1].toLowerCase()];
+      if (track) {
+        onlineMakeups.push({ dateStr: startDateStr, track });
+      }
+      return;
+    }
+
+    const startLabel = startDt.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    const endLabel = endDt.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    const dateDisplay =
+      startDateStr === endDateStr
+        ? startLabel
+        : `${startDt.toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${endLabel}`;
+
+    const category = categorizeAcademicEvent(desc);
+    if (category === "HOLIDAY") {
+      for (let d = new Date(startDt); d <= endDt; d.setDate(d.getDate() + 1)) {
+        holidayDates.add(toLocalDateStr(d));
+      }
+    }
+    if (/classes\s*begin/i.test(desc)) {
+      classesBeginDateStr = startDateStr;
+    }
+    if (/mid-?term\s*exam/i.test(desc)) {
+      midRange = { startDt, endDt, startDateStr, endDateStr };
+      blockedRanges.push({ startDateStr, endDateStr });
+    }
+    if (/final\s*exam/i.test(desc)) {
+      finalRange = { startDt, endDt, startDateStr, endDateStr };
+      blockedRanges.push({ startDateStr, endDateStr });
+    }
+    if (/classes\s+will\s+remain\s+suspended/i.test(desc)) {
+      blockedRanges.push({ startDateStr, endDateStr });
+    }
+
+    events.push({
+      id: `evt-${idx + 1}`,
+      dateStr: startDateStr,
+      dateDisplay,
+      dayName,
+      category,
+      title: desc,
+      note: category === "HOLIDAY" ? "University closed" : desc,
+    });
+  });
+
+  const buildExamDays = (range, prefix) => {
+    if (!range) return [];
+    const totalDays =
+      Math.round((range.endDt - range.startDt) / (1000 * 60 * 60 * 24)) + 1;
+    const days = [];
+    let dayNo = 1;
+    for (
+      let d = new Date(range.startDt);
+      d <= range.endDt;
+      d.setDate(d.getDate() + 1)
+    ) {
+      if (totalDays > 7 && d.getDay() === 5) continue;
+      const dateStr = toLocalDateStr(d);
+      const disp = d.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        weekday: "short",
+      });
+      days.push({
+        id: `${prefix}-${dayNo}`,
+        dateStr,
+        display: disp,
+        dayNo: dayNo++,
+      });
+    }
+    return days;
+  };
+
+  const midDays = buildExamDays(midRange, "mid");
+  const finDays = buildExamDays(finalRange, "fin");
+
+  // Generate ALL_CLASSES dynamically from Classes Begin up to Final Exam start
+  const generatedClasses = [];
+  if (classesBeginDateStr) {
+    const [sy, sm, sd] = classesBeginDateStr.split("-").map(Number);
+    const startCursor = new Date(sy, sm - 1, sd);
+    const endBoundaryStr = finalRange
+      ? finalRange.startDateStr
+      : events.length > 0
+        ? events[events.length - 1].dateStr
+        : classesBeginDateStr;
+    const [ey, em, ed] = endBoundaryStr.split("-").map(Number);
+    const endCursor = new Date(ey, em - 1, ed);
+
+    const dayTrackMap = { 6: "SAT", 0: "SUN", 2: "TUE", 3: "WED" };
+    const isBlocked = (ds) =>
+      holidayDates.has(ds) ||
+      blockedRanges.some((r) => ds >= r.startDateStr && ds <= r.endDateStr);
+
+    for (
+      let d = new Date(startCursor);
+      d < endCursor;
+      d.setDate(d.getDate() + 1)
+    ) {
+      const ds = toLocalDateStr(d);
+      const track = dayTrackMap[d.getDay()];
+      if (!track || isBlocked(ds)) continue;
+      const monthAbbr = d
+        .toLocaleDateString("en-US", { month: "short" })
+        .toUpperCase();
+      generatedClasses.push({
+        id: `${monthAbbr.toLowerCase()}-${pad2(d.getDate())}`,
+        dateStr: ds,
+        month: monthAbbr,
+        dayNum: d.getDate(),
+        dayName: track,
+        track,
+        classNo: 0,
+        isMakeup: false,
+      });
+    }
+  }
+
+  onlineMakeups.forEach((mk) => {
+    const [y, m, da] = mk.dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, da);
+    const monthAbbr = dt
+      .toLocaleDateString("en-US", { month: "short" })
+      .toUpperCase();
+    const dayName = dt
+      .toLocaleDateString("en-US", { weekday: "short" })
+      .toUpperCase();
+    generatedClasses.push({
+      id: `${monthAbbr.toLowerCase()}-${pad2(dt.getDate())}`,
+      dateStr: mk.dateStr,
+      month: monthAbbr,
+      dayNum: dt.getDate(),
+      dayName,
+      track: mk.track,
+      classNo: 0,
+      isMakeup: true,
+      makeupFor: mk.track,
+    });
+  });
+
+  generatedClasses.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+  const trackCounters = { SAT: 0, SUN: 0, TUE: 0, WED: 0 };
+  generatedClasses.forEach((c) => {
+    trackCounters[c.track] = (trackCounters[c.track] || 0) + 1;
+    c.classNo = trackCounters[c.track];
+  });
+
+  return {
+    ALL_CLASSES: generatedClasses,
+    MIDTERM_DAYS: midDays,
+    FINAL_DAYS: finDays,
+    ACADEMIC_EVENTS: events,
+    calendarMeta: {
+      termName,
+      trimesterCode,
+      nextTrimesterText,
+      startDateStr: classesBeginDateStr || "",
+      endDateStr: finDays.length > 0 ? finDays[finDays.length - 1].dateStr : "",
+      sourceFileName: fileName || "",
+    },
+  };
+}
+
+async function loadHostedAcademicCalendarPdf() {
+  if (!ACADEMIC_CALENDAR_PDF_URL) return;
+
+  isParsingAcademicCalendar = true;
+  const banner = document.getElementById("calendar-parsing-banner");
+  const statusText = document.getElementById("calendar-parsing-status-text");
+  if (banner) banner.classList.remove("hidden");
+  if (statusText) {
+    statusText.textContent = `Loading "${ACADEMIC_CALENDAR_PDF_URL}"...`;
+  }
+
+  // Immediately show skeleton placeholders while fetching & parsing
+  renderCalendar();
+  renderDashboard();
+  renderEvents();
+  lucide.createIcons();
+
+  try {
+    const resp = await fetch(encodeURI(ACADEMIC_CALENDAR_PDF_URL));
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status} loading ${ACADEMIC_CALENDAR_PDF_URL}`);
+    }
+    const blob = await resp.blob();
+    const pdfFileLike = {
+      name: ACADEMIC_CALENDAR_PDF_URL,
+      arrayBuffer: () => blob.arrayBuffer(),
+    };
+
+    const { lines, fullText } = await extractLinesFromAcademicPdf(
+      pdfFileLike,
+      (msg) => {
+        if (statusText) statusText.textContent = msg;
+      },
+    );
+
+    const parsed = buildScheduleFromAcademicLines(
+      lines,
+      fullText,
+      ACADEMIC_CALENDAR_PDF_URL,
+    );
+    if (parsed.ACADEMIC_EVENTS.length === 0 && parsed.ALL_CLASSES.length === 0) {
+      throw new Error("No academic calendar dates could be extracted.");
+    }
+
+    ALL_CLASSES = parsed.ALL_CLASSES;
+    MIDTERM_DAYS = parsed.MIDTERM_DAYS;
+    FINAL_DAYS = parsed.FINAL_DAYS;
+    ACADEMIC_EVENTS = parsed.ACADEMIC_EVENTS;
+    calendarMeta = parsed.calendarMeta;
+
+    completedClasses.clear();
+    completedEvents.clear();
+    completedExams.clear();
+
+    isParsingAcademicCalendar = false;
+    if (banner) banner.classList.add("hidden");
+
+    syncPastClassesAndEvents();
+    updateHeaderAndBanners();
+    saveState();
+    renderCalendar();
+    renderDashboard();
+    renderEvaluations();
+    applyDefaultExamSectionState();
+    renderEvents();
+    if (currentPage === "calendar") {
+      scrollToCurrentDay();
+    }
+    lucide.createIcons();
+  } catch (err) {
+    console.error("Failed loading hosted Academic Calendar PDF:", err);
+    isParsingAcademicCalendar = false;
+    if (banner) banner.classList.add("hidden");
+    renderCalendar();
+    renderDashboard();
+    renderEvents();
+  }
+}
+
+async function handleHostCalendarPdfUpload(input) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+
+  isParsingAcademicCalendar = true;
+  const banner = document.getElementById("calendar-parsing-banner");
+  const statusText = document.getElementById("calendar-parsing-status-text");
+  if (banner) banner.classList.remove("hidden");
+  if (statusText) statusText.textContent = `Parsing "${file.name}"...`;
+
+  renderCalendar();
+  renderDashboard();
+  renderEvents();
+  lucide.createIcons();
+
+  try {
+    const { lines, fullText } = await extractLinesFromAcademicPdf(file, (msg) => {
+      if (statusText) statusText.textContent = msg;
+    });
+    const parsed = buildScheduleFromAcademicLines(lines, fullText, file.name);
+    if (parsed.ACADEMIC_EVENTS.length === 0 && parsed.ALL_CLASSES.length === 0) {
+      throw new Error("No academic calendar dates could be extracted.");
+    }
+
+    ALL_CLASSES = parsed.ALL_CLASSES;
+    MIDTERM_DAYS = parsed.MIDTERM_DAYS;
+    FINAL_DAYS = parsed.FINAL_DAYS;
+    ACADEMIC_EVENTS = parsed.ACADEMIC_EVENTS;
+    calendarMeta = parsed.calendarMeta;
+
+    completedClasses.clear();
+    completedEvents.clear();
+    completedExams.clear();
+
+    isParsingAcademicCalendar = false;
+    if (banner) banner.classList.add("hidden");
+
+    syncPastClassesAndEvents();
+    updateHeaderAndBanners();
+    saveState();
+    renderCalendar();
+    renderDashboard();
+    renderEvaluations();
+    applyDefaultExamSectionState();
+    renderEvents();
+    if (currentPage === "calendar") scrollToCurrentDay();
+    lucide.createIcons();
+  } catch (err) {
+    console.error("Failed parsing host Academic Calendar PDF:", err);
+    isParsingAcademicCalendar = false;
+    if (banner) banner.classList.add("hidden");
+    renderCalendar();
+    renderDashboard();
+    renderEvents();
+  } finally {
+    input.value = "";
+  }
+}
 
 window.addEventListener("storage", () => {
   loadState();
