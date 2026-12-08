@@ -3,7 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>UIU Fall 2026 Academic Dashboard &amp; Tracker</title>
+    <title>UIU Academic Calendar &amp; Tracker</title>
+    <!-- PWA Metadata & Icons -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#0284c7" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons CDN -->
@@ -81,6 +87,14 @@
 
             <!-- Mobile Actions -->
             <div class="flex items-center gap-1.5 shrink-0 lg:hidden">
+              <button
+                id="btn-install-mobile"
+                onclick="promptPwaInstall()"
+                class="hidden flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150"
+              >
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Install</span>
+              </button>
               <button
                 onclick="openSyncModal()"
                 class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"

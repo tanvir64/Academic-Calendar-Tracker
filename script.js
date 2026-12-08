@@ -3285,6 +3285,7 @@ window.addEventListener(
     }
     updateNavigation();
     setupFirebaseSync();
+    initPwaAndMobileHooks();
     if (currentPage === "calendar") {
       scrollToCurrentDay();
     }
@@ -3772,6 +3773,7 @@ async function loadHostedAcademicCalendarPdf() {
     if (currentPage === "calendar") {
       scrollToCurrentDay();
     }
+    initPwaAndMobileHooks();
     lucide.createIcons();
   } catch (err) {
     console.error("Failed loading hosted Academic Calendar PDF:", err);
@@ -3839,6 +3841,85 @@ async function handleHostCalendarPdfUpload(input) {
     renderEvents();
   } finally {
     input.value = "";
+  }
+}
+
+let deferredInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const mobileBtn = document.getElementById("btn-install-mobile");
+  if (mobileBtn) mobileBtn.classList.remove("hidden");
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  const mobileBtn = document.getElementById("btn-install-mobile");
+  if (mobileBtn) mobileBtn.classList.add("hidden");
+});
+
+async function promptPwaInstall() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  const mobileBtn = document.getElementById("btn-install-mobile");
+  if (mobileBtn) mobileBtn.classList.add("hidden");
+}
+
+function initPwaAndMobileHooks() {
+  // Register Service Worker for PWA installability & offline cache on HTTP(S)
+  if (
+    "serviceWorker" in navigator &&
+    (window.location.protocol === "https:" ||
+      window.location.protocol === "http:") &&
+    !window.Capacitor
+  ) {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("Service worker registration skipped:", err);
+    });
+  }
+
+  // Schedule native notifications when running inside Capacitor mobile wrapper
+  scheduleCapacitorNotifications();
+}
+
+async function scheduleCapacitorNotifications() {
+  const localNotifs = window.Capacitor?.Plugins?.LocalNotifications;
+  if (!localNotifs) return;
+
+  try {
+    const perm = await localNotifs.requestPermissions();
+    if (perm.display !== "granted") return;
+
+    const notifications = [];
+    let notifId = 100;
+    const now = new Date();
+    const [startH, startM] = (scheduleSettings.startTime || "08:30")
+      .split(":")
+      .map(Number);
+
+    // Upcoming evaluations reminder (morning of assessment)
+    getCombinedEvaluations().forEach((ev) => {
+      if (!ev.dateStr || isDatePassed(ev.dateStr)) return;
+      const [y, m, d] = ev.dateStr.split("-").map(Number);
+      const fireAt = new Date(y, m - 1, d, startH, startM, 0);
+      if (fireAt > now) {
+        notifications.push({
+          id: notifId++,
+          title: `${ev.title || ev.code} (${ev.subType || ev.type})`,
+          body: ev.desc || "Scheduled today",
+          schedule: { at: fireAt },
+        });
+      }
+    });
+
+    if (notifications.length > 0) {
+      await localNotifs.schedule({ notifications: notifications.slice(0, 30) });
+    }
+  } catch (err) {
+    console.warn("Capacitor notification scheduling failed:", err);
   }
 }
 
