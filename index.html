@@ -12,8 +12,10 @@
     <!-- Firebase SDK (v9 Compat) -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-    <!-- PDF.js CDN for client-side exam schedule PDF parsing -->
+    <!-- PDF.js CDN for client-side exam & academic calendar PDF parsing -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Tesseract.js CDN for client-side OCR fallback on scanned PDFs -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
     <script>
       tailwind.config = {
@@ -63,28 +65,32 @@
               </a>
               <div class="min-w-0">
                 <h1
+                  id="header-app-title"
                   class="font-medium text-sm sm:text-base leading-tight text-[#171717] truncate"
                 >
-                  UIU Calendar 263
+                  UIU Academic Tracker
                 </h1>
-                <p class="text-xs text-[#737373] truncate">
-                  Fall 2026 academic term
+                <p
+                  id="header-term-subtitle"
+                  class="text-xs text-[#737373] truncate"
+                >
+                  Upload academic calendar PDF
                 </p>
               </div>
             </div>
 
             <!-- Mobile Actions -->
-            <div class="flex items-center gap-2 shrink-0 lg:hidden">
+            <div class="flex items-center gap-1.5 shrink-0 lg:hidden">
               <button
                 onclick="openSyncModal()"
-                class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
+                class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
               >
                 <i data-lucide="cloud" class="w-4 h-4 text-[#525252]"></i>
                 <span>Sync</span>
               </button>
               <button
                 onclick="openResetModal()"
-                class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#525252] hover:text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
+                class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#525252] hover:text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
               >
                 <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                 <span>Reset</span>
@@ -265,9 +271,9 @@
           </div>
         </div>
 
-        <!-- Automatic Completion Sync Banner -->
+        <!-- Automatic Completion Sync & Next Trimester Banner -->
         <div
-          class="bg-[#ffffff] border border-[#171717]/[0.08] rounded-xl px-4 py-3 text-xs text-[#525252] flex items-center justify-between gap-3"
+          class="bg-[#ffffff] border border-[#171717]/[0.08] rounded-xl px-4 py-3 text-xs text-[#525252] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3"
         >
           <div class="flex items-center gap-2.5">
             <span class="w-2 h-2 rounded-full bg-[#16a34a] shrink-0"></span>
@@ -275,13 +281,27 @@
               <strong class="text-[#171717] font-medium"
                 >Automatic past completion sync:</strong
               >
-              Dates that have passed (after 4:30 PM BDT) are marked completed
-              automatically.
+              <span id="auto-sync-cutoff-text">Dates that have passed (after 4:30 PM) are marked completed automatically.</span>
             </span>
           </div>
-          <span class="font-mono text-[11px] text-[#737373] shrink-0">
+          <span
+            id="next-trimester-badge"
+            class="font-mono text-[11px] text-[#737373] shrink-0"
+          >
             Auto-synced
           </span>
+        </div>
+
+        <!-- Parsing Status Banner (Visible during PDF/OCR parsing) -->
+        <div
+          id="calendar-parsing-banner"
+          class="hidden bg-[#f0f9ff] border border-[#0284c7]/25 rounded-xl px-4 py-3 text-xs text-[#0369a1] flex items-center justify-between gap-3"
+        >
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+            <span id="calendar-parsing-status-text" class="font-medium">Reading Academic Calendar PDF...</span>
+          </div>
+          <span class="font-mono text-[11px] text-[#0284c7]">Processing</span>
         </div>
 
         <!-- Calendar Months Container -->
@@ -335,13 +355,13 @@
               </h3>
               <p class="text-3xl font-medium text-[#171717] tabular-nums mt-1">
                 <span id="dash-completed-total">0</span>
-                <span class="text-sm font-normal text-[#737373]">/ 48</span>
+                <span id="dash-total-classes" class="text-sm font-normal text-[#737373]">/ 0</span>
               </p>
               <p
                 class="text-xs text-[#525252] mt-1"
                 id="dash-remaining-desc"
               >
-                48 classes remaining to complete term
+                Upload an Academic Calendar PDF to begin
               </p>
             </div>
           </div>
@@ -499,7 +519,7 @@
               class="text-sm font-medium text-[#171717] flex items-center gap-2"
             >
               <i data-lucide="video" class="w-4 h-4 text-[#d97706]"></i>
-              <span>Thursday online makeup schedule (5 classes)</span>
+              <span id="makeup-schedule-title">Thursday online makeup schedule</span>
             </h3>
             <div id="makeup-schedule-list" class="space-y-2"></div>
           </div>
@@ -734,29 +754,29 @@
         <div class="glass-card rounded-2xl overflow-hidden">
           <button
             onclick="toggleSection('midterm-section')"
-            class="w-full px-5 py-4 cursor-pointer bg-[#f4f4f5] border-b border-[#171717]/[0.08] text-[#171717] flex items-center justify-between font-medium text-sm hover:bg-[#e4e4e7] transition-colors duration-150"
+            class="w-full px-4 sm:px-5 py-3.5 sm:py-4 cursor-pointer bg-[#f4f4f5] border-b border-[#171717]/[0.08] text-[#171717] flex items-center justify-between gap-3 font-medium text-xs sm:text-sm hover:bg-[#e4e4e7] transition-colors duration-150 text-left"
           >
-            <div class="flex items-center gap-3">
-              <i data-lucide="file-text" class="w-4 h-4 text-[#d97706]"></i>
-              <span
-                >Mid-Term Examination Schedule (Dec 5 – Dec 12, 2026)</span
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+              <i data-lucide="file-text" class="w-4 h-4 text-[#d97706] shrink-0"></i>
+              <span id="midterm-section-title"
+                >Mid-Term Examination Schedule</span
               >
-              <span class="font-mono tabular-nums text-xs text-[#737373]"
-                >7 days</span
+              <span id="midterm-section-days" class="font-mono tabular-nums text-xs text-[#737373] shrink-0"
+                >0 days</span
               >
             </div>
             <i
               id="midterm-section-arrow"
               data-lucide="chevron-down"
-              class="w-4 h-4 transform transition-transform text-[#737373]"
+              class="w-4 h-4 transform transition-transform text-[#737373] shrink-0"
             ></i>
           </button>
           <div
             id="midterm-section"
-            class="p-5 space-y-3 bg-[#fafafa] hidden"
+            class="p-4 sm:p-5 space-y-3 bg-[#fafafa] hidden"
           >
             <!-- Upload schedule -->
-            <div class="flex items-center justify-between gap-3 pb-2 border-b border-[#171717]/[0.08]">
+            <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-2 border-b border-[#171717]/[0.08]">
               <span class="text-xs text-[#737373] flex items-center gap-1.5">
                 <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                 Upload your mid-term invigilation PDF
@@ -783,29 +803,29 @@
         <div class="glass-card rounded-2xl overflow-hidden">
           <button
             onclick="toggleSection('final-section')"
-            class="w-full px-5 py-4 bg-[#f4f4f5] border-b border-[#171717]/[0.08] text-[#171717] flex items-center justify-between font-medium text-sm hover:bg-[#e4e4e7] transition-colors duration-150 cursor-pointer"
+            class="w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-[#f4f4f5] border-b border-[#171717]/[0.08] text-[#171717] flex items-center justify-between gap-3 font-medium text-xs sm:text-sm hover:bg-[#e4e4e7] transition-colors duration-150 cursor-pointer text-left"
           >
-            <div class="flex items-center gap-3">
-              <i data-lucide="award" class="w-4 h-4 text-[#16a34a]"></i>
-              <span
-                >Final Examination Window Schedule (Jan 25 – Feb 1, 2027)</span
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+              <i data-lucide="award" class="w-4 h-4 text-[#16a34a] shrink-0"></i>
+              <span id="final-section-title"
+                >Final Examination Window Schedule</span
               >
-              <span class="font-mono tabular-nums text-xs text-[#737373]"
-                >7 days</span
+              <span id="final-section-days" class="font-mono tabular-nums text-xs text-[#737373] shrink-0"
+                >0 days</span
               >
             </div>
             <i
               id="final-section-arrow"
               data-lucide="chevron-down"
-              class="w-4 h-4 transform transition-transform text-[#737373]"
+              class="w-4 h-4 transform transition-transform text-[#737373] shrink-0"
             ></i>
           </button>
           <div
             id="final-section"
-            class="p-5 space-y-3 bg-[#fafafa] hidden"
+            class="p-4 sm:p-5 space-y-3 bg-[#fafafa] hidden"
           >
             <!-- Upload schedule -->
-            <div class="flex items-center justify-between gap-3 pb-2 border-b border-[#171717]/[0.08]">
+            <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-2 border-b border-[#171717]/[0.08]">
               <span class="text-xs text-[#737373] flex items-center gap-1.5">
                 <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                 Upload your final invigilation PDF
@@ -833,7 +853,7 @@
       <section id="page-events" class="space-y-6 hidden">
         <div
           id="events-filter-bar"
-          class="glass-card sticky top-[152px] sm:top-[112px] md:top-[68px] z-30 p-4 sm:p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4"
+          class="glass-card sticky top-[132px] sm:top-[128px] lg:top-[68px] z-30 p-4 sm:p-5 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4"
         >
           <div>
             <h2
@@ -1332,6 +1352,33 @@
             class="text-xs text-[#16a34a] text-center hidden"
           ></p>
         </form>
+
+        <div class="pt-2 border-t border-[#171717]/[0.08] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[#525252]">Daily class hours</span>
+            <span class="text-[11px] text-[#737373]">Ongoing &amp; auto-complete cutoff</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="setting-start-time" class="block text-[11px] text-[#737373] mb-1">Ongoing from</label>
+              <input
+                type="time"
+                id="setting-start-time"
+                onchange="updateScheduleTimeSettings()"
+                class="w-full text-xs font-mono border rounded-lg px-2.5 py-1.5 outline-none"
+              />
+            </div>
+            <div>
+              <label for="setting-cutoff-time" class="block text-[11px] text-[#737373] mb-1">Completed after</label>
+              <input
+                type="time"
+                id="setting-cutoff-time"
+                onchange="updateScheduleTimeSettings()"
+                class="w-full text-xs font-mono border rounded-lg px-2.5 py-1.5 outline-none"
+              />
+            </div>
+          </div>
+        </div>
 
         <div class="pt-1">
           <button
