@@ -1,4 +1,4 @@
-const CACHE_NAME = "uiu-tracker-v1";
+const CACHE_NAME = "uiu-tracker-v8";
 const APP_SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -53,5 +53,39 @@ self.addEventListener("fetch", (event) => {
         return networkResp;
       })
       .catch(() => caches.match(event.request)),
+  );
+});
+
+// Handle incoming Web Push messages (FCM HTTP v1)
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (e) {
+    payload = { notification: { title: "UIU Tracker", body: event.data?.text() || "" } };
+  }
+
+  const notif = payload.notification || payload.data || {};
+  const title = notif.title || "UIU Academic Tracker";
+  const options = {
+    body: notif.body || "You have an upcoming class, assessment, or deadline.",
+    icon: "./icons/icon-192.png",
+    badge: "./icons/icon-192.png",
+    data: { url: notif.click_action || notif.url || "./index.html" },
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = event.notification.data?.url || "./index.html";
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ("focus" in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow(targetUrl);
+    }),
   );
 });

@@ -1,8 +1,16 @@
-// 1. Firebase Realtime Database Configuration
+// 1. Firebase Realtime Database & Cloud Messaging Configuration
+// Fill in apiKey, projectId, messagingSenderId, appId, and FCM_VAPID_KEY from
+// Firebase Console -> Project Settings -> General & Cloud Messaging (Web Push certificates)
 const firebaseConfig = {
+  apiKey: "AIzaSyA9hmxm_sdhDB2K4DL_00EhQ4Ucj36w6fQ",
+  authDomain: "academic-calendar-tracker.firebaseapp.com",
   databaseURL:
     "https://academic-calendar-tracker-default-rtdb.asia-southeast1.firebasedatabase.app/",
+  projectId: "academic-calendar-tracker",
+  messagingSenderId: "96679993284",
+  appId: "1:96679993284:web:db535cb91dee93265e0e91",
 };
+const FCM_VAPID_KEY = "BJndCqYzDVs3_8jv1wvLM4UK1pn-Dlti4YmhvXOKJkA_RIuSCq-y6jzuDiYkYkXoeXNwJK7w-LGF-JxZhWqnIoA";
 
 let db = null;
 let syncRef = null;
@@ -47,6 +55,7 @@ let userEvaluations = [];
 let makeupMeetingLinks = {};
 let studentExamEntries = {};
 let facultyExamDuties = {};
+let facultyRoutineEntries = [];
 
 let currentFilter = "ALL";
 let currentEventFilter = "ALL";
@@ -66,6 +75,7 @@ const EXAMS_STORAGE_KEY = "calendar_263_completed_exams_v1";
 const LINKS_STORAGE_KEY = "calendar_263_makeup_links_v1";
 const STUDENT_EXAMS_STORAGE_KEY = "calendar_263_student_exams_v1";
 const FACULTY_DUTIES_STORAGE_KEY = "calendar_263_faculty_duties_v1";
+const FACULTY_ROUTINE_STORAGE_KEY = "uiu_faculty_routine_v1";
 const DYNAMIC_CALENDAR_KEY = "uiu_dynamic_academic_calendar_v1";
 const SCHEDULE_SETTINGS_KEY = "uiu_schedule_time_settings_v1";
 const SYNC_CODE_KEY = "calendar_263_sync_code_v1";
@@ -131,6 +141,9 @@ function loadState() {
 
     const savedFacultyDuties = localStorage.getItem(FACULTY_DUTIES_STORAGE_KEY);
     if (savedFacultyDuties) facultyExamDuties = JSON.parse(savedFacultyDuties);
+
+    const savedFacultyRoutine = localStorage.getItem(FACULTY_ROUTINE_STORAGE_KEY);
+    if (savedFacultyRoutine) facultyRoutineEntries = JSON.parse(savedFacultyRoutine);
   } catch (e) {
     console.error("Failed loading state:", e);
   }
@@ -173,6 +186,10 @@ function saveState() {
       FACULTY_DUTIES_STORAGE_KEY,
       JSON.stringify(facultyExamDuties),
     );
+    localStorage.setItem(
+      FACULTY_ROUTINE_STORAGE_KEY,
+      JSON.stringify(facultyRoutineEntries),
+    );
 
     if (db && syncCode && !isRemoteUpdating) {
       db.ref("UIU_Calendar_263/sync_sessions/" + syncCode).set({
@@ -191,6 +208,7 @@ function saveState() {
         makeupMeetingLinks,
         studentExamEntries,
         facultyExamDuties,
+        facultyRoutineEntries,
         lastUpdated: Date.now(),
       });
     }
@@ -228,10 +246,16 @@ function setupFirebaseSync() {
       makeupMeetingLinks = data.makeupMeetingLinks || {};
       studentExamEntries = data.studentExamEntries || {};
       facultyExamDuties = data.facultyExamDuties || {};
+      facultyRoutineEntries = Array.isArray(data.facultyRoutineEntries)
+        ? data.facultyRoutineEntries
+        : [];
 
       syncPastClassesAndEvents();
       updateHeaderAndBanners();
       renderCalendar();
+      if (typeof renderRoutineReviewList === "function") {
+        renderRoutineReviewList();
+      }
       renderDashboard();
       renderEvaluations();
       renderEvents();
@@ -334,6 +358,7 @@ function openSyncModal() {
   if (displayEl) displayEl.innerText = syncCode || "GENERATING...";
   if (startEl) startEl.value = scheduleSettings.startTime || "08:30";
   if (cutoffEl) cutoffEl.value = scheduleSettings.cutoffTime || "16:30";
+  updatePushNotificationUi();
   if (modal) modal.classList.remove("hidden");
 }
 
@@ -374,6 +399,9 @@ function switchPage(page) {
 
   const activeEl = document.getElementById(`page-${page}`);
   if (activeEl) activeEl.classList.remove("hidden");
+
+  syncDailySummaryVisibility();
+  updateBackToTopVisibility();
 
   if (page === "calendar") {
     renderCalendar();
@@ -447,7 +475,10 @@ function positionNavPillIndicator(immediate = false) {
   }
 }
 
-window.addEventListener("resize", () => positionNavPillIndicator(true));
+window.addEventListener("resize", () => {
+  positionNavPillIndicator(true);
+  if (currentPage === "calendar") syncDailySummaryVisibility();
+});
 
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -456,7 +487,7 @@ function scrollToTop() {
 function updateBackToTopVisibility() {
   const btn = document.getElementById("back-to-top-btn");
   if (!btn) return;
-  const show = window.scrollY > 240;
+  const show = currentPage !== "calendar" && window.scrollY > 240;
   btn.classList.toggle("opacity-0", !show);
   btn.classList.toggle("pointer-events-none", !show);
   btn.classList.toggle("translate-y-2", !show);
@@ -571,24 +602,22 @@ function renderCalendar() {
             ${isFileProtocol ? "Local File Mode Detected" : "Academic Calendar Unavailable"}
           </h2>
           <p class="text-xs text-[#525252] leading-relaxed">
-            ${
-              isFileProtocol
-                ? `Browsers block automatic <span class="font-mono text-[#171717]">fetch()</span> when opening <span class="font-mono text-[#171717]">index.html</span> directly via <span class="font-mono">file://</span>. Serve via Live Server / HTTP, or select <span class="font-mono text-[#171717]">${ACADEMIC_CALENDAR_PDF_URL}</span> once below:`
-                : `Could not load <span class="font-mono text-[#171717]">${ACADEMIC_CALENDAR_PDF_URL}</span>. Ensure the hosted PDF is accessible.`
-            }
+            ${isFileProtocol
+        ? `Browsers block automatic <span class="font-mono text-[#171717]">fetch()</span> when opening <span class="font-mono text-[#171717]">index.html</span> directly via <span class="font-mono">file://</span>. Serve via Live Server / HTTP, or select <span class="font-mono text-[#171717]">${ACADEMIC_CALENDAR_PDF_URL}</span> once below:`
+        : `Could not load <span class="font-mono text-[#171717]">${ACADEMIC_CALENDAR_PDF_URL}</span>. Ensure the hosted PDF is accessible.`
+      }
           </p>
         </div>
-        ${
-          isFileProtocol
-            ? `<div>
+        ${isFileProtocol
+        ? `<div>
                 <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-xl transition-colors duration-150">
                   <i data-lucide="file-up" class="w-4 h-4"></i>
                   <span>Load ${ACADEMIC_CALENDAR_PDF_URL}</span>
                   <input type="file" accept=".pdf,application/pdf" class="hidden" onchange="handleHostCalendarPdfUpload(this)" />
                 </label>
               </div>`
-            : ""
-        }
+        : ""
+      }
       </div>`;
     const qComp = document.getElementById("quick-completed-count");
     const qRem = document.getElementById("quick-remaining-count");
@@ -965,6 +994,40 @@ function renderCalendar() {
         }
       }
 
+      const matchingRoutines = (facultyRoutineEntries || [])
+        .filter((entry) => entry.day1 === item.track || entry.day2 === item.track)
+        .sort(
+          (a, b) =>
+            parseRoutineStartMinutes(a.time) - parseRoutineStartMinutes(b.time),
+        );
+
+      let routineHtml = "";
+      if (matchingRoutines.length > 0) {
+        const routineSecId = `tile-routine-${item.id}`;
+        const itemsHtml = matchingRoutines
+          .map(
+            (entry) => `
+              <div class="text-[10px] font-medium text-slate-700 bg-white border border-slate-200/80 rounded px-1.5 py-1 leading-snug break-words">
+                ${escapeRoutineHtml(formatRoutineEntryText(entry))}
+              </div>`,
+          )
+          .join("");
+        routineHtml = `
+          <div class="mt-2">
+            <button type="button" onclick="event.stopPropagation(); toggleSection('${routineSecId}')" class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md border ${isDone ? "bg-emerald-50/70 border-emerald-200 text-emerald-800 hover:bg-emerald-100/70" : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"} text-[10px] font-semibold transition-colors">
+              <span class="inline-flex items-center gap-1">
+                <i data-lucide="calendar-clock" class="w-3 h-3 shrink-0"></i>
+                Classes (${matchingRoutines.length})
+              </span>
+              <i id="${routineSecId}-arrow" data-lucide="chevron-down" class="w-3 h-3 transition-transform shrink-0"></i>
+            </button>
+            <div id="${routineSecId}" class="hidden mt-1.5 space-y-1">
+              ${itemsHtml}
+            </div>
+          </div>
+        `;
+      }
+
       card.innerHTML = `
         <div>
           <div class="flex items-center justify-between gap-1.5 mb-2 flex-wrap">
@@ -992,6 +1055,7 @@ function renderCalendar() {
           </div>
 
           ${meetingLinkHtml}
+          ${routineHtml}
           ${evalsHtml}
         </div>
 
@@ -1051,7 +1115,44 @@ function renderCalendar() {
   if (qComp) qComp.innerText = activeFilterCompleted;
   if (qRem) qRem.innerText = activeFilterTotal - activeFilterCompleted;
 
+  attachInlineBackToTopButtons();
+
   lucide.createIcons();
+}
+
+function attachInlineBackToTopButtons() {
+  const container = document.getElementById("calendar-container");
+  if (!container) return;
+
+  // Remove any previously inserted hovering buttons
+  container
+    .querySelectorAll(".inline-back-to-top-wrap, .inline-back-to-top-btn")
+    .forEach((el) => el.remove());
+
+  const ongoingTargets = container.querySelectorAll(
+    '[data-today="true"], #ongoing-calendar-tile, [data-exam-ongoing="true"]',
+  );
+  const targetTile =
+    ongoingTargets.length > 0
+      ? ongoingTargets[ongoingTargets.length - 1]
+      : document.getElementById("first-pending-calendar-tile");
+
+  if (!targetTile || !targetTile.parentNode) return;
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.setAttribute("aria-label", "Navigate to Top");
+  btn.onclick = (event) => {
+    event.stopPropagation();
+    scrollToTop();
+  };
+  btn.className =
+    "inline-back-to-top-btn col-span-full justify-self-center inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#171717] text-white hover:bg-[#2a2a2d] border border-[#38bdf8]/40 shadow-[0_6px_18px_rgba(0,0,0,0.22)] text-xs font-medium transition-all duration-150 cursor-pointer my-1";
+  btn.innerHTML = `
+    <i data-lucide="arrow-up" class="w-3.5 h-3.5 text-[#38bdf8]"></i>
+    <span>Navigate to Top</span>
+  `;
+  targetTile.parentNode.insertBefore(btn, targetTile.nextSibling);
 }
 
 function createExamCalendarTile(exam) {
@@ -1133,8 +1234,15 @@ function scrollToCurrentDay() {
   if (targetEl) {
     setTimeout(() => {
       const headerEl = document.querySelector("header");
+      const summaryEl = document.getElementById("daily-summary-toast");
+      const summaryOffset =
+        summaryEl && !summaryEl.classList.contains("hidden")
+          ? summaryEl.getBoundingClientRect().height + 12
+          : 0;
       const headerOffset =
-        (headerEl ? headerEl.getBoundingClientRect().height : 80) + 16;
+        (headerEl ? headerEl.getBoundingClientRect().height : 80) +
+        summaryOffset +
+        16;
       const elementPosition = targetEl.getBoundingClientRect().top;
       const offsetPosition =
         elementPosition + window.pageYOffset - headerOffset;
@@ -3222,8 +3330,12 @@ function confirmReset() {
   makeupMeetingLinks = {};
   studentExamEntries = {};
   facultyExamDuties = {};
+  facultyRoutineEntries = [];
   saveState();
   renderCalendar();
+  if (typeof renderRoutineReviewList === "function") {
+    renderRoutineReviewList();
+  }
   renderDashboard();
   renderEvaluations();
   renderEvents();
@@ -3284,6 +3396,9 @@ window.addEventListener(
       renderEvents();
     }
     updateNavigation();
+    if (typeof renderRoutineReviewList === "function") {
+      renderRoutineReviewList();
+    }
     setupFirebaseSync();
     initPwaAndMobileHooks();
     if (currentPage === "calendar") {
@@ -3876,13 +3991,478 @@ function initPwaAndMobileHooks() {
       window.location.protocol === "http:") &&
     !window.Capacitor
   ) {
-    navigator.serviceWorker.register("./sw.js").catch((err) => {
-      console.warn("Service worker registration skipped:", err);
-    });
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then((reg) => {
+        initForegroundFcmHandler(reg);
+      })
+      .catch((err) => {
+        console.warn("Service worker registration skipped:", err);
+      });
   }
 
+  updatePushNotificationUi();
+  showOpenAppDailySummary();
   // Schedule native notifications when running inside Capacitor mobile wrapper
   scheduleCapacitorNotifications();
+}
+
+const PUSH_TOKEN_KEY = "uiu_fcm_push_token_v1";
+const LOCAL_ALERTS_KEY = "uiu_local_alerts_enabled_v1";
+const LOCAL_ALERTS_LAST_DAY_KEY = "uiu_local_alerts_last_day_v1";
+const DAILY_SUMMARY_DISMISSED_KEY = "uiu_daily_summary_dismissed_v1";
+
+function getDailySummaryItems() {
+  if (ALL_CLASSES.length === 0 && ACADEMIC_EVENTS.length === 0) return [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayStr = toLocalDateStr(today);
+  const items = [];
+
+  // 1. Today's active class / online makeup
+  ALL_CLASSES.forEach((cls) => {
+    if (cls.dateStr === todayStr && !completedClasses.has(cls.id) && !isDatePassed(cls.dateStr)) {
+      items.push({
+        label: cls.isMakeup
+          ? `Online Makeup: ${cls.track} #${cls.classNo}`
+          : `Class Today: ${cls.track} #${cls.classNo}`,
+        tone: cls.isMakeup ? "amber" : "violet",
+        action: "switchPage('calendar'); scrollToCurrentDay();",
+      });
+    }
+  });
+
+  // 2. Ongoing exam window
+  const checkExamWindow = (daysList, name, sectionId) => {
+    if (!daysList || daysList.length === 0) return;
+    const firstStr = daysList[0].dateStr;
+    const lastStr = daysList[daysList.length - 1].dateStr;
+    if (todayStr >= firstStr && !isDatePassed(lastStr)) {
+      items.push({
+        label: `${name} Ongoing`,
+        tone: "rose",
+        action: `navigateToExamSection('${sectionId}')`,
+      });
+    }
+  };
+  checkExamWindow(MIDTERM_DAYS, "Mid-Term Exam", "midterm-section");
+  checkExamWindow(FINAL_DAYS, "Final Exam", "final-section");
+
+  // 3. Assessments due today or tomorrow
+  getCombinedEvaluations().forEach((ev) => {
+    if (!ev.dateStr || isDatePassed(ev.dateStr)) return;
+    const [y, m, d] = ev.dateStr.split("-").map(Number);
+    const diff = Math.round((new Date(y, m - 1, d) - today) / (1000 * 60 * 60 * 24));
+    const title = ev.title || ev.code || "Assessment";
+    if (diff === 0) {
+      items.push({
+        label: `Due Today: ${title} (${ev.type})`,
+        tone: "rose",
+        action: "switchPage('assessments')",
+      });
+    } else if (diff === 1) {
+      items.push({
+        label: `Tomorrow: ${title} (${ev.type})`,
+        tone: "amber",
+        action: "switchPage('assessments')",
+      });
+    }
+  });
+
+  // 4. Urgent non-holiday academic events (< 3 days)
+  ACADEMIC_EVENTS.forEach((evt) => {
+    if (evt.category === "HOLIDAY" || completedEvents.has(evt.id)) return;
+    const [y, m, d] = evt.dateStr.split("-").map(Number);
+    const diff = Math.round((new Date(y, m - 1, d) - today) / (1000 * 60 * 60 * 24));
+    if (diff >= 0 && diff < 3) {
+      const when = diff === 0 ? "Today" : `in ${diff}d`;
+      items.push({
+        label: `${evt.title} (${when})`,
+        tone: "sky",
+        action: "switchPage('events')",
+      });
+    }
+  });
+
+  return items;
+}
+
+function syncDailySummaryVisibility() {
+  const toast = document.getElementById("daily-summary-toast");
+  if (!toast) return;
+  const todayStr = toLocalDateStr(new Date());
+  const dismissedToday = localStorage.getItem(DAILY_SUMMARY_DISMISSED_KEY) === todayStr;
+  const allowedTab = currentPage === "calendar" || currentPage === "assessments";
+  const hasItems = toast.dataset.hasItems === "true";
+
+  if (!allowedTab || dismissedToday || !hasItems) {
+    toast.classList.add("hidden");
+    return;
+  }
+
+  toast.classList.remove("hidden");
+  const isSticky = currentPage === "calendar";
+  if (isSticky) {
+    const headerEl = document.querySelector("header");
+    const headerH = headerEl ? Math.ceil(headerEl.getBoundingClientRect().height) : 92;
+    toast.style.top = `${headerH + 10}px`;
+    toast.className =
+      "sticky z-30 shadow-sm mb-5 bg-[#ffffff] border border-[#0284c7]/25 border-l-[3px] border-l-[#0284c7] rounded-xl px-4 py-3 text-xs text-[#525252] flex items-start justify-between gap-3";
+  } else {
+    toast.style.top = "";
+    toast.className =
+      "mb-5 bg-[#ffffff] border border-[#0284c7]/25 border-l-[3px] border-l-[#0284c7] rounded-xl px-4 py-3 text-xs text-[#525252] flex items-start justify-between gap-3";
+  }
+}
+
+function dismissDailySummary() {
+  const toast = document.getElementById("daily-summary-toast");
+  if (toast) toast.classList.add("hidden");
+  localStorage.setItem(DAILY_SUMMARY_DISMISSED_KEY, toLocalDateStr(new Date()));
+}
+
+async function showOpenAppDailySummary() {
+  const items = getDailySummaryItems();
+  const todayStr = toLocalDateStr(new Date());
+
+  const toast = document.getElementById("daily-summary-toast");
+  const itemsEl = document.getElementById("daily-summary-items");
+
+  if (toast && itemsEl) {
+    toast.dataset.hasItems = items.length > 0 ? "true" : "false";
+    if (items.length > 0) {
+      const toneMap = {
+        rose: "bg-[#fff1f2] text-[#be123c] border-[#e11d48]/25 hover:bg-[#ffe4e6]",
+        amber: "bg-[#fffbeb] text-[#b45309] border-[#d97706]/25 hover:bg-[#fef3c7]",
+        violet: "bg-[#f5f3ff] text-[#6d28d9] border-[#7c3aed]/25 hover:bg-[#ede9fe]",
+        sky: "bg-[#f0f9ff] text-[#0369a1] border-[#0284c7]/25 hover:bg-[#e0f2fe]",
+      };
+      itemsEl.innerHTML = items
+        .map(
+          (it) =>
+            `<button type="button" onclick="${it.action}" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-[11px] font-medium transition-colors cursor-pointer ${toneMap[it.tone] || toneMap.sky}"><span>${it.label}</span><span aria-hidden="true">→</span></button>`,
+        )
+        .join("");
+      lucide.createIcons();
+    }
+    syncDailySummaryVisibility();
+  updateBackToTopVisibility();
+  }
+
+  // Also send once-per-day OS notification if the user explicitly enabled local alerts
+  const localAlertsOn = localStorage.getItem(LOCAL_ALERTS_KEY) === "true";
+  const alreadyNotifiedToday =
+    localStorage.getItem(LOCAL_ALERTS_LAST_DAY_KEY) === todayStr;
+
+  if (
+    localAlertsOn &&
+    !alreadyNotifiedToday &&
+    items.length > 0 &&
+    "Notification" in window &&
+    Notification.permission === "granted"
+  ) {
+    localStorage.setItem(LOCAL_ALERTS_LAST_DAY_KEY, todayStr);
+    const body = items
+      .slice(0, 3)
+      .map((i) => i.label)
+      .join(" • ");
+    try {
+      const swReg = await getActiveServiceWorkerReg();
+      if (swReg) {
+        await swReg.showNotification("UIU Tracker — Today's Summary", {
+          body,
+          icon: "./icons/icon-192.png",
+        });
+      } else {
+        new Notification("UIU Tracker — Today's Summary", {
+          body,
+          icon: "./icons/icon-192.png",
+        });
+      }
+    } catch (e) {
+      console.warn("Open-app local notification skipped:", e);
+    }
+  }
+}
+
+function isFcmConfigured() {
+  return (
+    firebaseConfig.apiKey &&
+    !firebaseConfig.apiKey.startsWith("YOUR_") &&
+    firebaseConfig.messagingSenderId &&
+    !firebaseConfig.messagingSenderId.startsWith("YOUR_") &&
+    firebaseConfig.appId &&
+    !firebaseConfig.appId.startsWith("YOUR_") &&
+    FCM_VAPID_KEY &&
+    !FCM_VAPID_KEY.startsWith("YOUR_")
+  );
+}
+
+function hashPushToken(token) {
+  let h = 0;
+  for (let i = 0; i < token.length; i++) {
+    h = (h * 31 + token.charCodeAt(i)) >>> 0;
+  }
+  return "sub_" + h.toString(36);
+}
+
+function updatePushNotificationUi() {
+  const btn = document.getElementById("btn-toggle-push");
+  const lbl = document.getElementById("push-status-label");
+  const mobileBtn = document.getElementById("btn-alerts-mobile");
+  const desktopBtn = document.getElementById("btn-alerts-desktop");
+
+  const supported = "Notification" in window && "serviceWorker" in navigator;
+  const savedToken = localStorage.getItem(PUSH_TOKEN_KEY);
+  const localAlertsOn = localStorage.getItem(LOCAL_ALERTS_KEY) === "true";
+  const isGranted = supported && Notification.permission === "granted";
+  const isFcmActive = Boolean(savedToken && isGranted);
+  const isLocalActive = Boolean(!isFcmActive && localAlertsOn && isGranted);
+
+  const updateHeaderBtn = (el, isMobile) => {
+    if (!el) return;
+    const labelSpan = el.querySelector("span");
+    if (isFcmActive || isLocalActive) {
+      el.className = isMobile
+        ? "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#16a34a] bg-[#f0fdf4] hover:bg-[#dcfce7] border border-[#16a34a]/30 rounded-lg transition-colors duration-150"
+        : "flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-[#16a34a] bg-[#f0fdf4] hover:bg-[#dcfce7] border border-[#16a34a]/30 rounded-lg transition-colors duration-150";
+      if (labelSpan) labelSpan.textContent = "Alerts On";
+    } else {
+      el.className = isMobile
+        ? "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
+        : "flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150";
+      if (labelSpan) labelSpan.textContent = "Alerts";
+    }
+  };
+  updateHeaderBtn(mobileBtn, true);
+  updateHeaderBtn(desktopBtn, false);
+
+  if (!btn || !lbl) return;
+
+  if (!supported) {
+    btn.disabled = true;
+    btn.textContent = "Unsupported";
+    lbl.textContent = "Browser does not support Web Push";
+    return;
+  }
+
+  if (Notification.permission === "denied") {
+    btn.textContent = "Blocked";
+    btn.className =
+      "px-3 py-1.5 text-xs font-medium text-[#dc2626] bg-[#f4f4f5] border border-[#dc2626]/25 rounded-lg shrink-0";
+    lbl.textContent = "Notifications blocked in browser settings";
+  } else if (isFcmActive) {
+    btn.textContent = "Disable";
+    btn.className =
+      "px-3 py-1.5 text-xs font-medium text-[#16a34a] bg-[#f0fdf4] hover:bg-[#dcfce7] border border-[#16a34a]/30 rounded-lg transition-colors duration-150 shrink-0";
+    lbl.textContent = "Daily 8:15 AM push alerts active";
+  } else if (isLocalActive) {
+    btn.textContent = "Disable";
+    btn.className =
+      "px-3 py-1.5 text-xs font-medium text-[#16a34a] bg-[#f0fdf4] hover:bg-[#dcfce7] border border-[#16a34a]/30 rounded-lg transition-colors duration-150 shrink-0";
+    lbl.textContent = "Local browser alerts active (push service blocked)";
+  } else {
+    btn.textContent = "Enable alerts";
+    btn.className =
+      "px-3 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150 shrink-0";
+    lbl.textContent = "Get daily 8:15 AM alerts even when closed";
+  }
+}
+
+function initForegroundFcmHandler() {
+  try {
+    if (typeof firebase === "undefined" || !firebase.messaging || !isFcmConfigured()) {
+      return;
+    }
+    const messaging = firebase.messaging();
+    messaging.onMessage((payload) => {
+      const notif = payload.notification || payload.data || {};
+      if (Notification.permission === "granted" && navigator.serviceWorker) {
+        navigator.serviceWorker.ready.then((reg) => {
+          reg.showNotification(notif.title || "UIU Academic Tracker", {
+            body: notif.body || "",
+            icon: "./icons/icon-192.png",
+          });
+        });
+      }
+    });
+  } catch (e) {
+    console.warn("FCM foreground listener skipped:", e);
+  }
+}
+
+function openAlertsModal() {
+  updatePushNotificationUi();
+  const modal = document.getElementById("alerts-modal");
+  if (modal) modal.classList.remove("hidden");
+  lucide.createIcons();
+}
+
+function closeAlertsModal() {
+  const modal = document.getElementById("alerts-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
+async function sendTestNotification() {
+  const fb = document.getElementById("push-test-feedback");
+  const showFb = (msg, isErr) => {
+    if (!fb) return;
+    fb.textContent = msg;
+    fb.className = isErr
+      ? "text-[11px] text-[#dc2626] font-medium"
+      : "text-[11px] text-[#16a34a] font-medium";
+  };
+
+  if (!("Notification" in window)) {
+    showFb("This browser does not support notifications.", true);
+    return;
+  }
+
+  try {
+    const perm =
+      Notification.permission === "granted"
+        ? "granted"
+        : await Notification.requestPermission();
+    if (perm !== "granted") {
+      showFb("Notification permission was not granted.", true);
+      updatePushNotificationUi();
+      return;
+    }
+
+    const swReg = await getActiveServiceWorkerReg();
+    if (swReg) {
+      await swReg.showNotification("UIU Tracker Test Alert", {
+        body: "Notifications are working on this browser!",
+        icon: "./icons/icon-192.png",
+      });
+    } else {
+      new Notification("UIU Tracker Test Alert", {
+        body: "Notifications are working on this browser!",
+        icon: "./icons/icon-192.png",
+      });
+    }
+    showFb("Test notification sent! If you didn't see a popup, check Windows/Phone notification settings.", false);
+  } catch (err) {
+    showFb("Test failed: " + err.message, true);
+  }
+}
+
+async function getActiveServiceWorkerReg() {
+  if (!("serviceWorker" in navigator)) return null;
+  if (
+    window.location.protocol !== "https:" &&
+    window.location.protocol !== "http:"
+  ) {
+    return null;
+  }
+  let reg = await navigator.serviceWorker.getRegistration("./sw.js");
+  if (!reg) {
+    reg = await navigator.serviceWorker.register("./sw.js");
+  }
+  // Timeout guard so navigator.serviceWorker.ready never hangs indefinitely
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise((resolve) => setTimeout(() => resolve(reg), 3500)),
+  ]);
+}
+
+async function toggleWebPushSubscription() {
+  const lbl = document.getElementById("push-status-label");
+  const existingToken = localStorage.getItem(PUSH_TOKEN_KEY);
+  const localAlertsOn = localStorage.getItem(LOCAL_ALERTS_KEY) === "true";
+
+  if ((existingToken || localAlertsOn) && Notification.permission === "granted") {
+    if (existingToken && db) {
+      await db
+        .ref("UIU_Calendar_263/push_subscribers/" + hashPushToken(existingToken))
+        .remove()
+        .catch(() => {});
+    }
+    localStorage.removeItem(PUSH_TOKEN_KEY);
+    localStorage.removeItem(LOCAL_ALERTS_KEY);
+    updatePushNotificationUi();
+    return;
+  }
+
+  if (!isFcmConfigured()) {
+    if (lbl) {
+      lbl.textContent =
+        "Set apiKey, messagingSenderId, appId & FCM_VAPID_KEY in script.js first.";
+    }
+    return;
+  }
+
+  try {
+    if (lbl) lbl.textContent = "Requesting permission...";
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") {
+      updatePushNotificationUi();
+      return;
+    }
+
+    const swReg = await getActiveServiceWorkerReg();
+    if (!swReg) {
+      localStorage.setItem(LOCAL_ALERTS_KEY, "true");
+      new Notification("UIU Tracker Local Alerts Enabled", {
+        body: "Open-app alerts enabled (background Web Push requires HTTPS/localhost).",
+        icon: "./icons/icon-192.png",
+      });
+      updatePushNotificationUi();
+      return;
+    }
+
+    // Clear any stale push subscription that can cause "Registration failed - push service error"
+    const oldSub = await swReg.pushManager.getSubscription().catch(() => null);
+    if (oldSub) {
+      await oldSub.unsubscribe().catch(() => {});
+    }
+
+    const messaging = firebase.messaging();
+    let token = null;
+    try {
+      token = await messaging.getToken({
+        vapidKey: FCM_VAPID_KEY,
+        serviceWorkerRegistration: swReg,
+      });
+    } catch (pushErr) {
+      console.warn("FCM push service failed, falling back to local SW alerts:", pushErr);
+      localStorage.setItem(LOCAL_ALERTS_KEY, "true");
+      await swReg.showNotification("UIU Tracker Local Alerts Enabled", {
+        body: "Push service was blocked by this browser/network (e.g. Brave or Incognito), so local open-app alerts are enabled.",
+        icon: "./icons/icon-192.png",
+      });
+      updatePushNotificationUi();
+      if (lbl) {
+        lbl.textContent =
+          "Push service blocked by browser (enable Google Push in Brave/use Chrome); local alerts active.";
+      }
+      return;
+    }
+
+    if (!token) throw new Error("No FCM token returned.");
+
+    localStorage.setItem(PUSH_TOKEN_KEY, token);
+    localStorage.removeItem(LOCAL_ALERTS_KEY);
+    if (db) {
+      await db
+        .ref("UIU_Calendar_263/push_subscribers/" + hashPushToken(token))
+        .set({
+          token,
+          syncCode: syncCode || "",
+          updatedAt: Date.now(),
+        });
+    }
+
+    await swReg.showNotification("UIU Tracker Alerts Enabled", {
+      body: "You'll receive daily 8:15 AM reminders for classes, assessments & deadlines.",
+      icon: "./icons/icon-192.png",
+    });
+
+    updatePushNotificationUi();
+  } catch (err) {
+    console.error("Failed enabling Web Push:", err);
+    if (lbl) lbl.textContent = "Could not enable push alerts: " + err.message;
+  }
 }
 
 async function scheduleCapacitorNotifications() {
@@ -3942,3 +4522,404 @@ document.addEventListener("visibilitychange", () => {
     renderEvents();
   }
 });
+
+// ==========================================
+// FACULTY CLASS ROUTINE (OCR + REVIEW + SYNC)
+// ==========================================
+
+function escapeRoutineHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatRoutineTimeRange(rawTime) {
+  if (!rawTime) return "";
+  const m = String(rawTime).match(
+    /(\d{1,2})[:.](\d{2})\s*[:.]?\s*([AP]M)\s*[-–]\s*(\d{1,2})[:.](\d{2})\s*[:.]?\s*([AP]M)/i,
+  );
+  if (!m) return String(rawTime).trim();
+  const sh = parseInt(m[1], 10);
+  const sm = m[2];
+  const sp = m[3].toUpperCase();
+  const eh = parseInt(m[4], 10);
+  const em = m[5];
+  const ep = m[6].toUpperCase();
+  if (sp === ep) {
+    return `${sh}:${sm}-${eh}:${em} ${ep}`;
+  }
+  return `${sh}:${sm} ${sp}-${eh}:${em} ${ep}`;
+}
+
+function parseRoutineStartMinutes(timeStr) {
+  const m = String(timeStr || "").match(
+    /(\d{1,2}):(\d{2})(?:\s*([AP]M))?.*?[-–].*?([AP]M)/i,
+  );
+  if (!m) return 9999;
+  let h = parseInt(m[1], 10);
+  const min = parseInt(m[2], 10);
+  const period = (m[3] || m[4] || "AM").toUpperCase();
+  if (period === "PM" && h < 12) h += 12;
+  if (period === "AM" && h === 12) h = 0;
+  return h * 60 + min;
+}
+
+function formatRoutineEntryText(entry) {
+  const prog = (entry.program || "").trim();
+  const course = (entry.course || "").trim();
+  const sec = (entry.section || "").trim();
+  const time = (entry.time || "").trim();
+  const room = (entry.room || "").trim();
+  const head = prog ? `${prog}-${course}` : course;
+  const withSec = sec ? `${head}(${sec})` : head;
+  return [withSec, time, room].filter(Boolean).join("-");
+}
+
+function preprocessRoutineImageToCanvas(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(3, Math.max(2, 3200 / Math.max(1, img.width)));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const contrasted = Math.min(255, Math.max(0, (lum - 128) * 1.45 + 128));
+          d[i] = contrasted;
+          d[i + 1] = contrasted;
+          d[i + 2] = contrasted;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        URL.revokeObjectURL(url);
+        resolve(canvas);
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Could not load routine image."));
+    };
+    img.src = url;
+  });
+}
+
+function parseRoutineOcrText(text) {
+  const lines = String(text || "").split(/\r?\n/);
+  const entries = [];
+
+  lines.forEach((rawLine) => {
+    const line = rawLine.replace(/\s+/g, " ").trim();
+    if (!line) return;
+    if (/Program\s+Course\s+Section/i.test(line)) return;
+
+    // Extract Course Code (without credit suffix like "- 1.00" or "- 3.00")
+    const courseMatch = line.match(
+      /\b([A-Z]{2,5}\s*\d{3,4}[A-Z]?)(?:\s*[-–]\s*\d+(?:\.\d+)?)?/i,
+    );
+    if (!courseMatch) return;
+    const course = courseMatch[1].replace(/\s+/g, " ").toUpperCase();
+
+    // Extract Program (e.g., BSCSE, BSDS, BSEEE)
+    const beforeCourse = line.slice(0, courseMatch.index);
+    const progMatch = beforeCourse.match(/\b(BS[A-Z]{2,5}|MS[A-Z]{2,5}|BBA|MBA)\b/i);
+    const program = progMatch ? progMatch[1].toUpperCase() : "BSCSE";
+
+    const afterCourse = line.slice(courseMatch.index + courseMatch[0].length);
+
+    // Extract Section (1-2 uppercase letters right after course/credit, before numeric counts)
+    let section = "";
+    const secMatch = afterCourse.match(/^\s*[-–]?\s*(?:\d+(?:\.\d+)?\s+)?([A-Z]{1,2})\b/);
+    if (secMatch && !/^(SAT|SUN|MON|TUE|WED|THU|FRI)$/i.test(secMatch[1])) {
+      section = secMatch[1].toUpperCase();
+    }
+
+    // Extract Time 1
+    const timeRegex =
+      /(\d{1,2}[:.]\d{2}\s*[:.]?\s*[AP]M\s*[-–]\s*\d{1,2}[:.]\d{2}\s*[:.]?\s*[AP]M)/i;
+    const timeMatch = afterCourse.match(timeRegex);
+    const time = timeMatch ? formatRoutineTimeRange(timeMatch[1]) : "";
+
+    // Extract Day 1 and optional Day 2
+    const dayMatches = [...afterCourse.matchAll(/\b(Sat|Sun|Mon|Tue|Wed|Thu|Fri)\b/gi)].map(
+      (m) => m[1].toUpperCase(),
+    );
+    const day1 = dayMatches[0] || "";
+    const day2 = dayMatches.find((d) => d !== day1) || "";
+
+    // Extract Room 1 (immediately after Time 1, stripping "(Computer Lab)" etc.)
+    let room = "";
+    if (timeMatch) {
+      const afterTime = afterCourse.slice(timeMatch.index + timeMatch[0].length);
+      const roomSegment = afterTime.split(/\b(?:Sat|Sun|Mon|Tue|Wed|Thu|Fri)\b/i)[0] || "";
+      const cleanedSeg = roomSegment.replace(/\([^)]*\)/g, " ").trim();
+      const roomMatch = cleanedSeg.match(/\b([A-Z]{0,3}\d{3,4}[A-Z]?)\b/i);
+      if (roomMatch) {
+        room = roomMatch[1].toUpperCase();
+      }
+    }
+
+    if (day1 || time) {
+      entries.push({
+        id: `rt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        program,
+        course,
+        section,
+        day1,
+        day2,
+        time,
+        room,
+      });
+    }
+  });
+
+  return entries;
+}
+
+async function handleFacultyRoutineUpload(input) {
+  const files = Array.from(input?.files || []).slice(0, 2);
+  if (files.length === 0) return;
+
+  const statusEl = document.getElementById("routine-upload-status");
+  if (typeof Tesseract === "undefined") {
+    if (statusEl) {
+      statusEl.textContent = "OCR library unavailable. Use Review / Edit to add rows manually.";
+    }
+    return;
+  }
+
+  try {
+    const parsedAll = [];
+    for (let i = 0; i < files.length; i++) {
+      if (statusEl) {
+        statusEl.textContent = `Scanning image ${i + 1} of ${files.length}...`;
+      }
+      const canvas = await preprocessRoutineImageToCanvas(files[i]);
+      const result = await Tesseract.recognize(canvas, "eng");
+      const parsed = parseRoutineOcrText(result?.data?.text || "");
+      parsedAll.push(...parsed);
+    }
+
+    // Deduplicate against existing or between the two uploaded images
+    const seen = new Set();
+    const merged = [];
+    [...facultyRoutineEntries, ...parsedAll].forEach((entry) => {
+      const key = [
+        entry.program,
+        entry.course,
+        entry.section,
+        entry.day1,
+        entry.day2,
+        entry.time,
+      ]
+        .map((v) => String(v || "").trim().toUpperCase())
+        .join("|");
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(entry);
+      }
+    });
+
+    facultyRoutineEntries = merged;
+    saveState();
+    renderRoutineReviewList();
+    renderCalendar();
+
+    const panel = document.getElementById("routine-review-panel");
+    if (panel && parsedAll.length === 0) {
+      panel.classList.remove("hidden");
+    }
+
+    if (statusEl) {
+      statusEl.textContent =
+        parsedAll.length > 0
+          ? `Synced ${facultyRoutineEntries.length} class(es) from ${files.length} image(s). Click Review / Edit if any digit needs tweaking.`
+          : "No rows auto-detected from image. Add or edit rows in the review panel below.";
+    }
+  } catch (err) {
+    console.error("Faculty routine OCR failed:", err);
+    if (statusEl) {
+      statusEl.textContent = "Could not read routine image. You can add rows manually via Review / Edit.";
+    }
+  } finally {
+    input.value = "";
+  }
+}
+
+function renderRoutineReviewList() {
+  const listEl = document.getElementById("routine-review-list");
+  const reviewBtn = document.getElementById("btn-review-routine");
+  const clearBtn = document.getElementById("btn-clear-routine");
+  const statusEl = document.getElementById("routine-upload-status");
+  if (!listEl) return;
+
+  const hasEntries = facultyRoutineEntries.length > 0;
+  if (reviewBtn) reviewBtn.classList.toggle("hidden", !hasEntries);
+  if (clearBtn) clearBtn.classList.toggle("hidden", !hasEntries);
+  if (statusEl && hasEntries && statusEl.textContent.startsWith("Upload 1")) {
+    statusEl.textContent = `${facultyRoutineEntries.length} routine class(es) synced to calendar tiles.`;
+  }
+
+  if (!hasEntries) {
+    listEl.innerHTML = `<p class="text-[11px] text-slate-400 italic">No routine classes added yet.</p>`;
+    return;
+  }
+
+  const dayOptions = ["", "SAT", "SUN", "TUE", "WED"];
+  listEl.innerHTML = facultyRoutineEntries
+    .map((entry, idx) => {
+      const d1Opts = dayOptions
+        .map(
+          (d) =>
+            `<option value="${d}" ${entry.day1 === d ? "selected" : ""}>${d || "Day 1"}</option>`,
+        )
+        .join("");
+      const d2Opts = dayOptions
+        .map(
+          (d) =>
+            `<option value="${d}" ${entry.day2 === d ? "selected" : ""}>${d || "None (Lab)"}</option>`,
+        )
+        .join("");
+
+      return `
+        <div class="grid grid-cols-2 sm:grid-cols-8 gap-1.5 items-center bg-slate-50 border border-slate-200 rounded-lg p-2">
+          <input type="text" value="${escapeRoutineHtml(entry.program)}" onchange="updateRoutineRow(${idx}, 'program', this.value)" placeholder="Program" class="px-2 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-500" />
+          <input type="text" value="${escapeRoutineHtml(entry.course)}" onchange="updateRoutineRow(${idx}, 'course', this.value)" placeholder="Course" class="px-2 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-500" />
+          <input type="text" value="${escapeRoutineHtml(entry.section)}" onchange="updateRoutineRow(${idx}, 'section', this.value)" placeholder="Sec" class="px-2 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-500" />
+          <select onchange="updateRoutineRow(${idx}, 'day1', this.value)" class="px-1.5 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-500">${d1Opts}</select>
+          <select onchange="updateRoutineRow(${idx}, 'day2', this.value)" class="px-1.5 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-500">${d2Opts}</select>
+          <input type="text" value="${escapeRoutineHtml(entry.time)}" onchange="updateRoutineRow(${idx}, 'time', this.value)" placeholder="2:00-4:30 PM" class="sm:col-span-2 px-2 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-500" />
+          <div class="flex items-center gap-1">
+            <input type="text" value="${escapeRoutineHtml(entry.room)}" onchange="updateRoutineRow(${idx}, 'room', this.value)" placeholder="Room" class="w-full px-2 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-500" />
+            <button type="button" onclick="removeRoutineRow(${idx})" title="Remove row" class="p-1 text-rose-500 hover:bg-rose-50 rounded shrink-0">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  if (typeof lucide !== "undefined") lucide.createIcons();
+}
+
+function updateRoutineRow(idx, field, value) {
+  if (!facultyRoutineEntries[idx]) return;
+  const cleaned =
+    field === "program" || field === "course" || field === "section" || field === "day1" || field === "day2" || field === "room"
+      ? String(value || "").trim().toUpperCase()
+      : String(value || "").trim();
+  facultyRoutineEntries[idx][field] = cleaned;
+  saveState();
+  renderCalendar();
+}
+
+function addBlankRoutineRow() {
+  facultyRoutineEntries.push({
+    id: `rt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    program: "BSCSE",
+    course: "",
+    section: "",
+    day1: "SAT",
+    day2: "",
+    time: "",
+    room: "",
+  });
+  saveState();
+  renderRoutineReviewList();
+  const panel = document.getElementById("routine-review-panel");
+  if (panel) panel.classList.remove("hidden");
+}
+
+function removeRoutineRow(idx) {
+  facultyRoutineEntries.splice(idx, 1);
+  saveState();
+  renderRoutineReviewList();
+  renderCalendar();
+}
+
+function clearFacultyRoutine() {
+  facultyRoutineEntries = [];
+  saveState();
+  renderRoutineReviewList();
+  renderCalendar();
+  const panel = document.getElementById("routine-review-panel");
+  if (panel) panel.classList.add("hidden");
+  const statusEl = document.getElementById("routine-upload-status");
+  if (statusEl) {
+    statusEl.textContent = "Click or drag & drop 1–2 routine images (BSCSE / BSDS)";
+  }
+}
+
+function handleDropzoneDragOver(event, el) {
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.dataTransfer) {
+    event.dataTransfer.dropEffect = "copy";
+  }
+  if (!el) return;
+  el.classList.add("dropzone-active");
+}
+
+function handleDropzoneDragLeave(event, el) {
+  event.preventDefault();
+  event.stopPropagation();
+  if (!el) return;
+  if (event.relatedTarget && el.contains(event.relatedTarget)) return;
+  el.classList.remove("dropzone-active");
+}
+
+function handleRoutineFileDrop(event, el) {
+  event.preventDefault();
+  event.stopPropagation();
+  if (el) {
+    el.classList.remove("dropzone-active");
+  }
+  const files = Array.from(event.dataTransfer?.files || []).filter(
+    (f) =>
+      f.type.startsWith("image/") ||
+      /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name || ""),
+  );
+  if (files.length === 0) {
+    const statusEl = document.getElementById("routine-upload-status");
+    if (statusEl) {
+      statusEl.textContent = "Please drop image files (PNG, JPG, WEBP) for the routine.";
+    }
+    return;
+  }
+  handleFacultyRoutineUpload({ files: files.slice(0, 2) });
+}
+
+function handleScheduleFileDrop(event, el, examType) {
+  event.preventDefault();
+  event.stopPropagation();
+  if (el) {
+    el.classList.remove("dropzone-active");
+  }
+  const pdfFile = Array.from(event.dataTransfer?.files || []).find(
+    (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"),
+  );
+  if (!pdfFile) {
+    const statusEl = document.getElementById(`${examType}-upload-status`);
+    const previewEl = document.getElementById(`${examType}-upload-preview`);
+    if (previewEl) previewEl.classList.remove("hidden");
+    if (statusEl) statusEl.textContent = "Please drop a PDF file.";
+    return;
+  }
+  handleScheduleUpload({ files: [pdfFile] }, examType);
+}

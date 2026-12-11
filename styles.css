@@ -814,3 +814,9 @@ a:focus-visible {
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
   border-radius: 8px;
 }
+
+.dropzone-active {
+  border-color: #0284c7 !important;
+  background-color: #f0f9ff !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.18) !important;
+}
