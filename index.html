@@ -1,292 +1,248 @@
 <!doctype html>
 <html lang="en" class="h-full">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>UIU Academic Calendar &amp; Tracker</title>
-    <!-- PWA Metadata & Icons -->
-    <link rel="manifest" href="manifest.json" />
-    <meta name="theme-color" content="#0284c7" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
 
-    <!-- Firebase SDK (v9 Compat) -->
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-    <!-- PDF.js CDN for client-side exam & academic calendar PDF parsing -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <!-- Tesseract.js CDN for client-side OCR fallback on scanned PDFs -->
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UIU Academic Calendar &amp; Tracker</title>
+  <!-- PWA Metadata & Icons -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0284c7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
 
-    <script>
-      tailwind.config = {
-        darkMode: "class",
-        theme: {
-          extend: {
-            colors: {
-              brand: {
-                50: "#f0f9ff",
-                100: "#e0f2fe",
-                200: "#bae6fd",
-                500: "#0ea5e9",
-                600: "#0284c7",
-                700: "#0369a1",
-                900: "#0c4a6e",
-              },
+  <!-- Firebase SDK (v9 Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
+  <!-- PDF.js CDN for client-side exam & academic calendar PDF parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Tesseract.js CDN for client-side OCR fallback on scanned PDFs -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: "#f0f9ff",
+              100: "#e0f2fe",
+              200: "#bae6fd",
+              500: "#0ea5e9",
+              600: "#0284c7",
+              700: "#0369a1",
+              900: "#0c4a6e",
             },
           },
         },
-      };
-    </script>
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body
-    class="dark-glass min-h-screen flex flex-col font-sans text-[#171717] antialiased selection:bg-[#0284c7] selection:text-white"
-  >
-    <!-- Header Navigation -->
-    <header class="sticky top-0 z-50 border-b border-[#171717]/[0.08]">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div
-          class="flex flex-col lg:flex-row lg:items-center justify-between py-3 gap-3 min-w-0"
-        >
-          <!-- Logo & Title -->
-          <div
-            class="flex items-center justify-between w-full lg:w-auto shrink-0 min-w-0 gap-3"
-          >
-            <div class="flex items-center gap-3 shrink-0 min-w-0">
-              <a
-                href="index.html"
-                class="p-1.5 bg-[#f4f4f5] rounded-lg border border-[#171717]/[0.08] shrink-0 hover:border-[#171717]/[0.16] transition-colors duration-150"
-              >
-                <img
-                  src="logo.png"
-                  alt="UIU Logo"
-                  class="w-6 h-6 sm:w-7 sm:h-7 object-contain"
-                />
-              </a>
-              <div class="min-w-0">
-                <h1
-                  id="header-app-title"
-                  class="font-medium text-sm sm:text-base leading-tight text-[#171717] truncate"
-                >
-                  UIU Academic Tracker
-                </h1>
-                <p
-                  id="header-term-subtitle"
-                  class="text-xs text-[#737373] truncate"
-                >
-                  Upload academic calendar PDF
-                </p>
-              </div>
-            </div>
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
 
-            <!-- Mobile Actions -->
-            <div class="flex items-center gap-1.5 shrink-0 lg:hidden">
-              <button
-                id="btn-install-mobile"
-                onclick="promptPwaInstall()"
-                class="hidden flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150"
-              >
-                <i data-lucide="download" class="w-4 h-4"></i>
-                <span>Install</span>
-              </button>
-              <button
-                onclick="openSyncModal()"
-                class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-              >
-                <i data-lucide="cloud" class="w-4 h-4 text-[#525252]"></i>
-                <span>Sync</span>
-              </button>
-              <button
-                onclick="openResetModal()"
-                class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#525252] hover:text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-              >
-                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                <span>Reset</span>
-              </button>
+<body
+  class="dark-glass min-h-screen flex flex-col font-sans text-[#171717] antialiased selection:bg-[#0284c7] selection:text-white">
+  <!-- Header Navigation -->
+  <header class="sticky top-0 z-50 border-b border-[#171717]/[0.08]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between py-3 gap-3 min-w-0">
+        <!-- Logo & Title -->
+        <div class="flex items-center justify-between w-full lg:w-auto shrink-0 min-w-0 gap-3">
+          <div class="flex items-center gap-3 shrink-0 min-w-0">
+            <a href="index.html"
+              class="p-1.5 bg-[#f4f4f5] rounded-lg border border-[#171717]/[0.08] shrink-0 hover:border-[#171717]/[0.16] transition-colors duration-150">
+              <img src="logo.png" alt="UIU Logo" class="w-6 h-6 sm:w-7 sm:h-7 object-contain" />
+            </a>
+            <div class="min-w-0">
+              <h1 id="header-app-title" class="font-medium text-sm sm:text-base leading-tight text-[#171717] truncate">
+                UIU Academic Tracker
+              </h1>
+              <p id="header-term-subtitle" class="text-xs text-[#737373] truncate">
+                Upload academic calendar PDF
+              </p>
             </div>
           </div>
 
-          <!-- Navigation Tabs -->
-          <nav
-            id="main-nav"
-            class="relative grid grid-cols-4 items-center bg-[#f4f4f5] px-2 rounded-xl border border-[#171717]/[0.08] w-full lg:w-[540px] lg:mx-2 mt-3 lg:mt-2 h-14"
-          >
-            <span id="nav-pill-indicator" aria-hidden="true"></span>
-            <button
-              id="nav-calendar"
-              onclick="switchPage('calendar')"
-              class="relative z-[2] flex flex-col items-center justify-center h-full w-full text-xs font-medium text-[#171717]"
-            >
-              <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
-              <span class="nav-label text-[10px] sm:text-[11px] leading-none whitespace-nowrap">Calendar</span>
+          <!-- Mobile Actions -->
+          <div class="flex items-center gap-1.5 shrink-0 lg:hidden">
+            <button id="btn-install-mobile" onclick="promptPwaInstall()"
+              class="hidden flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Install</span>
             </button>
-            <button
-              id="nav-dashboard"
-              onclick="switchPage('dashboard')"
-              class="relative z-[2] flex flex-col items-center justify-center h-full w-full text-xs font-medium text-[#737373]"
-            >
-              <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
-              <span class="nav-label text-[10px] sm:text-[11px] leading-none whitespace-nowrap">Trackers</span>
+            <button type="button" id="btn-alerts-mobile" onclick="openAlertsModal()"
+              class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
+              title="Push notifications & alerts">
+              <i data-lucide="bell-ring" class="w-4 h-4 text-[#0284c7]"></i>
+              <span>Alerts</span>
             </button>
-            <button
-              id="nav-assessments"
-              onclick="switchPage('assessments')"
-              class="relative z-[2] flex flex-col items-center justify-center h-full w-full text-xs font-medium text-[#737373]"
-            >
-              <i data-lucide="pen-tool" class="w-4 h-4 shrink-0"></i>
-              <span class="nav-label text-[10px] sm:text-[11px] leading-none whitespace-nowrap">Assessments</span>
-              <span
-                id="nav-eval-badge"
-                class="nav-badge font-mono tabular-nums text-[10px] font-semibold text-white hidden"
-                >0</span
-              >
-            </button>
-            <button
-              id="nav-events"
-              onclick="switchPage('events')"
-              class="relative z-[2] flex flex-col items-center justify-center h-full w-full text-xs font-medium text-[#737373]"
-            >
-              <i data-lucide="bell" class="w-4 h-4 shrink-0"></i>
-              <span class="nav-label text-[10px] sm:text-[11px] leading-none whitespace-nowrap">Events</span>
-              <span
-                id="nav-events-badge"
-                class="nav-badge font-mono tabular-nums text-[10px] font-semibold text-white hidden"
-                >0</span
-              >
-            </button>
-          </nav>
-
-          <!-- Desktop Actions -->
-          <div class="hidden lg:flex items-center gap-2 shrink-0">
-            <button
-              onclick="openSyncModal()"
-              class="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-            >
+            <button onclick="openSyncModal()"
+              class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
               <i data-lucide="cloud" class="w-4 h-4 text-[#525252]"></i>
-              <span>Sync devices</span>
+              <span>Sync</span>
             </button>
-            <button
-              onclick="openResetModal()"
-              class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#525252] hover:text-[#dc2626] bg-transparent hover:bg-[#f4f4f5] border border-transparent hover:border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-            >
+            <button onclick="openResetModal()"
+              class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#525252] hover:text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
               <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
               <span>Reset</span>
             </button>
           </div>
         </div>
+
+        <!-- Navigation Tabs -->
+        <nav id="main-nav"
+          class="relative grid grid-cols-4 items-center bg-[#f4f4f5] px-2 rounded-xl border border-[#171717]/[0.08] w-full lg:w-[540px] lg:mx-2 mt-3 lg:mt-2 h-14">
+          <span id="nav-pill-indicator" aria-hidden="true"></span>
+          <button id="nav-calendar" onclick="switchPage('calendar')"
+            class="relative z-[2] flex flex-col items-center justify-center h-full w-full text-xs font-medium text-[#171717]">
+            <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
+            <span class="nav-label text-[10px] sm:text-[11px] leading-none whitespace-nowrap">Calendar</span>
+          </button>
+          <button id="nav-dashboard" onclick="switchPage('dashboard')"
+            class="relative z-[2] flex flex-col items-center justify-center h-full w-full text-xs font-medium text-[#737373]">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+            <span class="nav-label text-[10px] sm:text-[11px] leading-none whitespace-nowrap">Trackers</span>
+          </button>
+          <button id="nav-assessments" onclick="switchPage('assessments')"
+            class="relative z-[2] flex flex-col items-center justify-center h-full w-full text-xs font-medium text-[#737373]">
+            <i data-lucide="pen-tool" class="w-4 h-4 shrink-0"></i>
+            <span class="nav-label text-[10px] sm:text-[11px] leading-none whitespace-nowrap">Assessments</span>
+            <span id="nav-eval-badge"
+              class="nav-badge font-mono tabular-nums text-[10px] font-semibold text-white hidden">0</span>
+          </button>
+          <button id="nav-events" onclick="switchPage('events')"
+            class="relative z-[2] flex flex-col items-center justify-center h-full w-full text-xs font-medium text-[#737373]">
+            <i data-lucide="bell" class="w-4 h-4 shrink-0"></i>
+            <span class="nav-label text-[10px] sm:text-[11px] leading-none whitespace-nowrap">Events</span>
+            <span id="nav-events-badge"
+              class="nav-badge font-mono tabular-nums text-[10px] font-semibold text-white hidden">0</span>
+          </button>
+        </nav>
+
+        <!-- Desktop Actions -->
+        <div class="hidden lg:flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-alerts-desktop" onclick="openAlertsModal()"
+            class="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
+            title="Push notifications & alerts">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-[#0284c7]"></i>
+            <span>Alerts</span>
+          </button>
+          <button onclick="openSyncModal()"
+            class="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+            <i data-lucide="cloud" class="w-4 h-4 text-[#525252]"></i>
+            <span>Sync devices</span>
+          </button>
+          <button onclick="openResetModal()"
+            class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#525252] hover:text-[#dc2626] bg-transparent hover:bg-[#f4f4f5] border border-transparent hover:border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>Reset</span>
+          </button>
+        </div>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- Main Content Container -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <!-- PAGE 1: CALENDAR VIEW -->
-      <section id="page-calendar" class="space-y-6">
-        <!-- Filter Bar & Quick Stats -->
-        <div
-          class="glass-card p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4"
-        >
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span
-              class="text-xs font-medium text-[#737373] mr-2 flex items-center gap-1.5"
-            >
-              <i data-lucide="filter" class="w-4 h-4 text-[#737373]"></i>
-              Filter
-            </span>
-            <button
-              onclick="setFilter('ALL')"
-              id="filter-ALL"
-              class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#0284c7] text-white border-[#0284c7]"
-            >
-              All classes
-            </button>
-            <button
-              onclick="setFilter('SAT')"
-              id="filter-SAT"
-              class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              SAT Track
-            </button>
-            <button
-              onclick="setFilter('SUN')"
-              id="filter-SUN"
-              class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              SUN Track
-            </button>
-            <button
-              onclick="setFilter('TUE')"
-              id="filter-TUE"
-              class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              TUE Track
-            </button>
-            <button
-              onclick="setFilter('WED')"
-              id="filter-WED"
-              class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              WED Track
-            </button>
-            <button
-              onclick="setFilter('MAKEUP')"
-              id="filter-MAKEUP"
-              class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#d97706] border-[#171717]/[0.08] hover:bg-[#e4e4e7]"
-            >
-              <i data-lucide="video" class="w-4 h-4 inline mr-1"></i>Online
-              makeup
-            </button>
-            <button
-              onclick="setFilter('SAT-TUE')"
-              id="filter-SAT-TUE"
-              class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              SAT/TUE Track
-            </button>
-            <button
-              onclick="setFilter('SUN-WED')"
-              id="filter-SUN-WED"
-              class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              SUN/WED Track
-            </button>
-          </div>
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Automatic Open-App Daily Summary Banner -->
+    <div id="daily-summary-toast"
+      class="hidden mb-5 bg-[#ffffff] border border-[#0284c7]/25 border-l-[3px] border-l-[#0284c7] rounded-xl px-4 py-3 text-xs text-[#525252] flex items-start justify-between gap-3">
+      <div class="flex items-start gap-2.5 min-w-0">
+        <i data-lucide="bell-ring" class="w-4 h-4 text-[#0284c7] shrink-0 mt-0.5"></i>
+        <div class="min-w-0 space-y-1">
+          <span class="font-semibold text-[#171717] block">Today's Summary</span>
+          <div id="daily-summary-items" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+      <button type="button" onclick="dismissDailySummary()" aria-label="Dismiss daily summary"
+        class="text-[#737373] hover:text-[#171717] p-1 rounded-lg hover:bg-[#f4f4f5] transition-colors shrink-0">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
 
-          <div
-            class="flex items-center gap-4 text-xs text-[#525252] tabular-nums border-t md:border-t-0 pt-3 md:pt-0 border-[#171717]/[0.08]"
-          >
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#16a34a]"></span>
-              <span>
-                Completed
-                <strong
-                  id="quick-completed-count"
-                  class="text-[#171717] font-medium ml-1"
-                  >0</strong
-                >
-              </span>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#737373]"></span>
-              <span>
-                Remaining
-                <strong
-                  id="quick-remaining-count"
-                  class="text-[#171717] font-medium ml-1"
-                  >48</strong
-                >
-              </span>
-            </div>
-          </div>
+    <!-- PAGE 1: CALENDAR VIEW -->
+    <section id="page-calendar" class="space-y-6">
+      <!-- Filter Bar & Quick Stats -->
+      <div class="glass-card p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-medium text-[#737373] mr-2 flex items-center gap-1.5">
+            <i data-lucide="filter" class="w-4 h-4 text-[#737373]"></i>
+            Filter
+          </span>
+          <button onclick="setFilter('ALL')" id="filter-ALL"
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#0284c7] text-white border-[#0284c7]">
+            All classes
+          </button>
+          <button onclick="setFilter('SAT')" id="filter-SAT"
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            SAT Track
+          </button>
+          <button onclick="setFilter('SUN')" id="filter-SUN"
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            SUN Track
+          </button>
+          <button onclick="setFilter('TUE')" id="filter-TUE"
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            TUE Track
+          </button>
+          <button onclick="setFilter('WED')" id="filter-WED"
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            WED Track
+          </button>
+          <button onclick="setFilter('MAKEUP')" id="filter-MAKEUP"
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#d97706] border-[#171717]/[0.08] hover:bg-[#e4e4e7]">
+            <i data-lucide="video" class="w-4 h-4 inline mr-1"></i>Online
+            makeup
+          </button>
+          <button onclick="setFilter('SAT-TUE')" id="filter-SAT-TUE"
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            SAT/TUE Track
+          </button>
+          <button onclick="setFilter('SUN-WED')" id="filter-SUN-WED"
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            SUN/WED Track
+          </button>
         </div>
 
-        <!-- Automatic Completion Sync & Next Trimester Banner -->
         <div
+          class="flex items-center gap-4 text-xs text-[#525252] tabular-nums border-t md:border-t-0 pt-3 md:pt-0 border-[#171717]/[0.08]">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#16a34a]"></span>
+            <span>
+              Completed
+              <strong id="quick-completed-count" class="text-[#171717] font-medium ml-1">0</strong>
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#737373]"></span>
+            <span>
+              Remaining
+              <strong id="quick-remaining-count" class="text-[#171717] font-medium ml-1">48</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hovering Navigate to Current Button -->
+      <div class="flex justify-center -my-1.5 relative z-10 pointer-events-none">
+        <button type="button" id="jump-to-current-btn" onclick="scrollToCurrentDay()"
+          title="Navigate to current or ongoing tile"
+          class="pointer-events-auto inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#171717] text-white hover:bg-[#2a2a2d] border border-[#38bdf8]/40 shadow-[0_6px_18px_rgba(0,0,0,0.22)] text-xs font-medium transition-all duration-150 cursor-pointer">
+          <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-[#38bdf8]"></i>
+          <span>Navigate to Current</span>
+        </button>
+      </div>
+
+      <!-- Automatic Completion Sync & Next Trimester Banner -->
+      <!-- <div
           class="bg-[#ffffff] border border-[#171717]/[0.08] rounded-xl px-4 py-3 text-xs text-[#525252] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3"
         >
           <div class="flex items-center gap-2.5">
@@ -304,1338 +260,927 @@
           >
             Auto-synced
           </span>
-        </div>
+        </div> -->
 
-        <!-- Parsing Status Banner (Visible during PDF/OCR parsing) -->
-        <div
-          id="calendar-parsing-banner"
-          class="hidden bg-[#f0f9ff] border border-[#0284c7]/25 rounded-xl px-4 py-3 text-xs text-[#0369a1] flex items-center justify-between gap-3"
-        >
-          <div class="flex items-center gap-2.5">
-            <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
-            <span id="calendar-parsing-status-text" class="font-medium">Reading Academic Calendar PDF...</span>
-          </div>
-          <span class="font-mono text-[11px] text-[#0284c7]">Processing</span>
-        </div>
-
-        <!-- Calendar Months Container -->
-        <div id="calendar-container" class="space-y-6"></div>
-      </section>
-
-      <!-- PAGE 2: DASHBOARD & TRACKERS VIEW -->
-      <section id="page-dashboard" class="space-y-6 hidden">
-        <!-- Dashboard Top Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4">
-          <div
-            class="lg:col-span-4 glass-card text-[#171717] p-6 rounded-2xl flex items-center gap-6"
-          >
-            <div class="relative w-24 h-24 flex-shrink-0">
-              <svg
-                class="w-full h-full transform -rotate-90"
-                viewBox="0 0 36 36"
-              >
-                <path
-                  class="text-[#171717]/[0.08]"
-                  stroke-width="3.5"
-                  stroke="currentColor"
-                  fill="none"
-                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                />
-                <path
-                  id="overall-ring"
-                  class="text-[#0284c7] transition-[stroke-dasharray] duration-500 ease-out"
-                  stroke-dasharray="0, 100"
-                  stroke-width="3.5"
-                  stroke-linecap="round"
-                  stroke="currentColor"
-                  fill="none"
-                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                />
-              </svg>
-              <div
-                class="absolute inset-0 flex flex-col items-center justify-center text-center tabular-nums"
-              >
-                <span
-                  id="overall-percentage"
-                  class="text-xl font-medium text-[#171717]"
-                  >0%</span
-                >
-                <span class="text-[11px] text-[#737373]">Done</span>
-              </div>
-            </div>
-            <div>
-              <h3 class="text-xs font-medium text-[#737373]">
-                Overall completion
-              </h3>
-              <p class="text-3xl font-medium text-[#171717] tabular-nums mt-1">
-                <span id="dash-completed-total">0</span>
-                <span id="dash-total-classes" class="text-sm font-normal text-[#737373]">/ 0</span>
-              </p>
-              <p
-                class="text-xs text-[#525252] mt-1"
-                id="dash-remaining-desc"
-              >
-                Upload an Academic Calendar PDF to begin
-              </p>
+      <!-- Faculty Class Routine Upload & Review Card -->
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div id="faculty-routine-dropzone" ondragenter="handleDropzoneDragOver(event, this)"
+          ondragover="handleDropzoneDragOver(event, this)" ondragleave="handleDropzoneDragLeave(event, this)"
+          ondrop="handleRoutineFileDrop(event, this)"
+          class="m-2 px-3.5 py-2.5 rounded-xl border-2 border-dashed border-[#0284c7]/30 bg-[#f8fafc] hover:border-[#0284c7]/55 flex flex-wrap items-center justify-between gap-2.5 transition-colors duration-150">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="upload-cloud" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
+            <div class="min-w-0">
+              <span class="text-xs font-medium text-[#171717]">Faculty class routine</span>
+              <span id="routine-upload-status" class="text-[11px] text-[#737373] ml-2">Drag &amp; drop 1–2 routine images here, or click Upload (BSCSE / BSDS)</span>
             </div>
           </div>
-
-          <div
-            class="lg:col-span-3 glass-card p-6 rounded-2xl flex flex-col justify-between"
-          >
-            <div>
-              <h3
-                class="text-xs font-medium text-[#737373] flex items-center gap-2"
-              >
-                <i data-lucide="layers" class="w-4 h-4 text-[#737373]"></i>
-                Class breakdown
-              </h3>
-              <div class="mt-4 space-y-4">
-                <div>
-                  <div
-                    class="flex justify-between text-xs mb-1.5 tabular-nums"
-                  >
-                    <span class="text-[#171717]">Regular on-campus</span>
-                    <span id="reg-count-label" class="text-[#525252]"
-                      >0/43</span
-                    >
-                  </div>
-                  <div
-                    class="w-full bg-[#f4f4f5] h-1.5 rounded-full overflow-hidden"
-                  >
-                    <div
-                      id="reg-progress-bar"
-                      class="bg-[#0284c7] h-full rounded-full w-0 transition-[width] duration-500"
-                    ></div>
-                  </div>
-                </div>
-                <div>
-                  <div
-                    class="flex justify-between text-xs mb-1.5 tabular-nums"
-                  >
-                    <span class="text-[#171717] flex items-center gap-1.5"
-                      ><i
-                        data-lucide="video"
-                        class="w-4 h-4 text-[#d97706]"
-                      ></i>
-                      Thu online makeup</span
-                    >
-                    <span id="makeup-count-label" class="text-[#d97706]"
-                      >0/5</span
-                    >
-                  </div>
-                  <div
-                    class="w-full bg-[#f4f4f5] h-1.5 rounded-full overflow-hidden"
-                  >
-                    <div
-                      id="makeup-progress-bar"
-                      class="bg-[#d97706] h-full rounded-full w-0 transition-[width] duration-500"
-                    ></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div
-            class="md:col-span-2 lg:col-span-5 glass-card p-6 rounded-2xl flex flex-col justify-between"
-          >
-            <div class="flex justify-between items-center">
-              <h3
-                class="text-xs font-medium text-[#737373] flex items-center gap-2"
-              >
-                <i data-lucide="pen-tool" class="w-4 h-4 text-[#737373]"></i>
-                Planned assessments summary
-              </h3>
-              <span class="font-mono text-xs text-[#737373]">Custom log</span>
-            </div>
-            <div
-              class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 tabular-nums"
-            >
-              <div
-                class="bg-[#f4f4f5] p-3 rounded-xl border border-[#171717]/[0.08] flex flex-col justify-between"
-              >
-                <span
-                  id="sum-tests-count"
-                  class="text-2xl font-medium text-[#171717]"
-                  >0</span
-                >
-                <p class="text-xs text-[#737373] mt-1">Class tests</p>
-              </div>
-              <div
-                class="bg-[#f4f4f5] p-3 rounded-xl border border-[#171717]/[0.08] flex flex-col justify-between"
-              >
-                <span
-                  id="sum-pres-count"
-                  class="text-2xl font-medium text-[#171717]"
-                  >0</span
-                >
-                <p class="text-xs text-[#737373] mt-1">Presentations</p>
-              </div>
-              <div
-                class="bg-[#f4f4f5] p-3 rounded-xl border border-[#171717]/[0.08] flex flex-col justify-between"
-              >
-                <span
-                  id="sum-assign-count"
-                  class="text-2xl font-medium text-[#171717]"
-                  >0</span
-                >
-                <p class="text-xs text-[#737373] mt-1">Assignments</p>
-              </div>
-              <div
-                class="bg-[#f4f4f5] p-3 rounded-xl border border-[#171717]/[0.08] flex flex-col justify-between"
-              >
-                <span
-                  id="sum-upd-count"
-                  class="text-2xl font-medium text-[#171717]"
-                  >0</span
-                >
-                <p class="text-xs text-[#737373] mt-1">Updates</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <h2
-          class="text-sm font-medium text-[#171717] flex items-center gap-2 pt-2"
-        >
-          <i data-lucide="check-square" class="w-4 h-4 text-[#737373]"></i>
-          Track progress (12 classes single track / 24 classes paired track)
-        </h2>
-
-        <div
-          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
-          id="track-cards-grid"
-        ></div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
-          <div class="glass-card p-6 rounded-2xl space-y-4">
-            <h3
-              class="text-sm font-medium text-[#171717] flex items-center justify-between"
-            >
-              <span class="flex items-center gap-2"
-                ><i
-                  data-lucide="list-ordered"
-                  class="w-4 h-4 text-[#737373]"
-                ></i>
-                Class schedule timeline</span
-              >
-              <span class="text-xs text-[#737373]">Chronological</span>
-            </h3>
-            <div
-              id="schedule-timeline"
-              class="max-h-[380px] overflow-y-auto custom-scrollbar space-y-2 pr-1"
-            ></div>
-          </div>
-
-          <div class="glass-card p-6 rounded-2xl space-y-4">
-            <h3
-              class="text-sm font-medium text-[#171717] flex items-center gap-2"
-            >
-              <i data-lucide="video" class="w-4 h-4 text-[#d97706]"></i>
-              <span id="makeup-schedule-title">Thursday online makeup schedule</span>
-            </h3>
-            <div id="makeup-schedule-list" class="space-y-2"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- PAGE 3: UPCOMING ASSESSMENTS / EVALUATIONS VIEW -->
-      <section id="page-assessments" class="space-y-6 hidden">
-        <!-- Header & Category Filters -->
-        <div
-          class="glass-card p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4"
-        >
-          <div>
-            <h2
-              class="text-sm font-medium text-[#171717] flex items-center gap-2"
-            >
-              <i data-lucide="pen-tool" class="w-4 h-4 text-[#737373]"></i>
-              <span>Upcoming assessments &amp; examinations</span>
-            </h2>
-            <p class="text-xs text-[#737373] mt-1">
-              Planned evaluations sorted chronologically with live urgency
-              countdowns.
-            </p>
-          </div>
-
-          <!-- Type Category Filters -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button
-              onclick="filterEvaluations('ALL')"
-              id="eval-filter-ALL"
-              class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#0284c7] text-white border-[#0284c7]"
-            >
-              All types
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-review-routine" onclick="toggleSection('routine-review-panel')"
+              class="hidden px-2.5 py-1.5 text-[11px] font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150 inline-flex items-center gap-1">
+              <span>Review / Edit</span>
+              <i id="routine-review-panel-arrow" data-lucide="chevron-down"
+                class="w-3.5 h-3.5 transform transition-transform"></i>
             </button>
-            <button
-              onclick="filterEvaluations('Class Test')"
-              id="eval-filter-Test"
-              class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              <span
-                class="inline-block w-2 h-2 rounded-full bg-[#dc2626] mr-1.5"
-              ></span
-              >Class tests
-            </button>
-            <button
-              onclick="filterEvaluations('Presentation')"
-              id="eval-filter-Pres"
-              class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              <span
-                class="inline-block w-2 h-2 rounded-full bg-[#6366f1] mr-1.5"
-              ></span
-              >Presentations
-            </button>
-            <button
-              onclick="filterEvaluations('Assignment Deadline')"
-              id="eval-filter-Assign"
-              class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              <span
-                class="inline-block w-2 h-2 rounded-full bg-[#0284c7] mr-1.5"
-              ></span
-              >Assignment deadlines
-            </button>
-            <button
-              onclick="filterEvaluations('Update')"
-              id="eval-filter-Upd"
-              class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              <span
-                class="inline-block w-2 h-2 rounded-full bg-[#d97706] mr-1.5"
-              ></span
-              >Updates
-            </button>
-            <button
-              onclick="filterEvaluations('Exam/Duty')"
-              id="eval-filter-ExamDuty"
-              class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              <span
-                class="inline-block w-2 h-2 rounded-full bg-[#8b5cf6] mr-1.5"
-              ></span
-              >Exam/Duty
-            </button>
-          </div>
-        </div>
-
-        <!-- Collapsible Status & Urgency Filter Control Section (Collapsed by Default) -->
-        <div class="glass-card rounded-2xl overflow-hidden">
-          <button
-            type="button"
-            onclick="toggleSection('eval-filters-section')"
-            class="w-full px-4 py-3 cursor-pointer bg-[#f4f4f5] text-[#171717] flex items-center justify-between font-medium text-xs hover:bg-[#e4e4e7] transition-colors duration-150"
-          >
-            <div class="flex items-center gap-2">
-              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#737373]"></i>
-              <span>Filtering options</span>
-              <span class="text-[11px] font-normal text-[#737373]">Status &amp; urgency</span>
-            </div>
-            <i
-              id="eval-filters-section-arrow"
-              data-lucide="chevron-down"
-              class="w-4 h-4 transform transition-transform text-[#737373]"
-            ></i>
-          </button>
-          <div
-            id="eval-filters-section"
-            class="p-4 space-y-3 border-t border-[#171717]/[0.08] bg-[#ffffff] hidden"
-          >
-            <!-- Status Filter Pills -->
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span
-                class="text-xs font-medium text-[#737373] mr-2 flex items-center gap-1.5"
-              >
-                <i data-lucide="filter" class="w-4 h-4 text-[#737373]"></i>
-                Status
-              </span>
-              <button
-                onclick="setStatusFilter('ALL')"
-                id="eval-status-ALL"
-                class="eval-status-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#0284c7] text-white border-[#0284c7]"
-              >
-                All statuses
-              </button>
-              <button
-                onclick="setStatusFilter('UPCOMING')"
-                id="eval-status-UPCOMING"
-                class="eval-status-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-              >
-                Upcoming
-              </button>
-              <button
-                onclick="setStatusFilter('COMPLETED')"
-                id="eval-status-COMPLETED"
-                class="eval-status-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-              >
-                Completed / Expired
-              </button>
-            </div>
-
-            <!-- Urgency Filter Pills -->
-            <div
-              class="flex flex-wrap items-center gap-1.5 border-t border-[#171717]/[0.08] pt-3"
-            >
-              <span
-                class="text-xs font-medium text-[#737373] mr-2 flex items-center gap-1.5"
-              >
-                <i data-lucide="clock" class="w-4 h-4 text-[#737373]"></i>
-                Urgency
-              </span>
-              <button
-                onclick="setUrgencyFilter('ALL')"
-                id="eval-urgency-ALL"
-                class="eval-urgency-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#0284c7] text-white border-[#0284c7]"
-              >
-                All urgency
-              </button>
-              <button
-                onclick="setUrgencyFilter('URGENT')"
-                id="eval-urgency-URGENT"
-                class="eval-urgency-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-              >
-                Urgent (&lt; 7 days)
-              </button>
-              <button
-                onclick="setUrgencyFilter('PREPARE')"
-                id="eval-urgency-PREPARE"
-                class="eval-urgency-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-              >
-                Prepare (7–14 days)
-              </button>
-              <button
-                onclick="setUrgencyFilter('PLAN')"
-                id="eval-urgency-PLAN"
-                class="eval-urgency-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-              >
-                Plan (&gt; 14 days)
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Quick Add Assessment via Formatted Text -->
-        <div class="glass-card p-4 rounded-2xl space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <label
-              for="quick-eval-input"
-              class="text-xs font-medium text-[#171717] flex items-center gap-1.5"
-            >
-              <i data-lucide="zap" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-              <span>Quick add assessment</span>
-            </label>
-            <span class="text-[11px] text-[#737373] font-mono">
-              Course Title - Type - Date - Topic
-            </span>
-          </div>
-          <form onsubmit="quickAddAssessment(event)" class="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              id="quick-eval-input"
-              placeholder="e.g. AI - Class Test - Dec 29 - Monte Carlo"
-              class="flex-1 text-xs bg-[#ffffff] text-[#171717] border border-[#171717]/[0.16] focus:border-[#0284c7] rounded-lg px-3 py-2 outline-none"
-            />
-            <button
-              type="submit"
-              class="px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150 shrink-0 cursor-pointer"
-            >
-              Add to Calendar
-            </button>
-          </form>
-          <p id="quick-eval-feedback" class="text-[11px] hidden"></p>
-        </div>
-
-        <!-- User Planned Evaluations Container -->
-        <div class="space-y-3">
-          <h3
-            class="text-sm font-medium text-[#171717] flex items-center justify-between pt-1"
-          >
-            <span class="flex items-center gap-2"
-              ><i
-                data-lucide="clipboard-list"
-                class="w-4 h-4 text-[#737373]"
-              ></i>
-              User added assessments &amp; lab tasks</span
-            >
-            <span class="text-xs text-[#737373]">Sorted chronologically</span>
-          </h3>
-          <div id="evaluations-list" class="space-y-2"></div>
-        </div>
-
-        <!-- Collapsible Mid-Term Exam Block (Collapsed by Default) -->
-        <div class="glass-card rounded-2xl overflow-hidden">
-          <button
-            onclick="toggleSection('midterm-section')"
-            class="w-full px-4 sm:px-5 py-3.5 sm:py-4 cursor-pointer bg-[#f4f4f5] border-b border-[#171717]/[0.08] text-[#171717] flex items-center justify-between gap-3 font-medium text-xs sm:text-sm hover:bg-[#e4e4e7] transition-colors duration-150 text-left"
-          >
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
-              <i data-lucide="file-text" class="w-4 h-4 text-[#d97706] shrink-0"></i>
-              <span id="midterm-section-title"
-                >Mid-Term Examination Schedule</span
-              >
-              <span id="midterm-section-days" class="font-mono tabular-nums text-xs text-[#737373] shrink-0"
-                >0 days</span
-              >
-            </div>
-            <i
-              id="midterm-section-arrow"
-              data-lucide="chevron-down"
-              class="w-4 h-4 transform transition-transform text-[#737373] shrink-0"
-            ></i>
-          </button>
-          <div
-            id="midterm-section"
-            class="p-4 sm:p-5 space-y-3 bg-[#fafafa] hidden"
-          >
-            <!-- Upload schedule -->
-            <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-2 border-b border-[#171717]/[0.08]">
-              <span class="text-xs text-[#737373] flex items-center gap-1.5">
-                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                Upload your mid-term invigilation PDF
-              </span>
-              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-[#525252] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
-                <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
-                <span>Choose PDF</span>
-                <input type="file" accept=".pdf,application/pdf" class="hidden" onchange="handleScheduleUpload(this, 'midterm')" />
-              </label>
-            </div>
-            <div id="midterm-upload-preview" class="hidden text-xs text-[#525252] flex items-center gap-2 pb-2 border-b border-[#171717]/[0.08]">
-              <i data-lucide="file" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-              <span id="midterm-upload-name" class="truncate font-medium text-[#171717]"></span>
-              <span id="midterm-upload-status" class="text-[11px] text-[#737373] truncate"></span>
-              <button onclick="clearScheduleUpload('midterm')" class="text-[#dc2626] hover:text-[#b91c1c] ml-auto shrink-0">
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-            <div id="midterm-exam-list" class="space-y-2"></div>
-          </div>
-        </div>
-
-        <!-- Collapsible Final Exam Block (Collapsed by Default) -->
-        <div class="glass-card rounded-2xl overflow-hidden">
-          <button
-            onclick="toggleSection('final-section')"
-            class="w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-[#f4f4f5] border-b border-[#171717]/[0.08] text-[#171717] flex items-center justify-between gap-3 font-medium text-xs sm:text-sm hover:bg-[#e4e4e7] transition-colors duration-150 cursor-pointer text-left"
-          >
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
-              <i data-lucide="award" class="w-4 h-4 text-[#16a34a] shrink-0"></i>
-              <span id="final-section-title"
-                >Final Examination Window Schedule</span
-              >
-              <span id="final-section-days" class="font-mono tabular-nums text-xs text-[#737373] shrink-0"
-                >0 days</span
-              >
-            </div>
-            <i
-              id="final-section-arrow"
-              data-lucide="chevron-down"
-              class="w-4 h-4 transform transition-transform text-[#737373] shrink-0"
-            ></i>
-          </button>
-          <div
-            id="final-section"
-            class="p-4 sm:p-5 space-y-3 bg-[#fafafa] hidden"
-          >
-            <!-- Upload schedule -->
-            <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-2 border-b border-[#171717]/[0.08]">
-              <span class="text-xs text-[#737373] flex items-center gap-1.5">
-                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                Upload your final invigilation PDF
-              </span>
-              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-[#525252] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
-                <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
-                <span>Choose PDF</span>
-                <input type="file" accept=".pdf,application/pdf" class="hidden" onchange="handleScheduleUpload(this, 'final')" />
-              </label>
-            </div>
-            <div id="final-upload-preview" class="hidden text-xs text-[#525252] flex items-center gap-2 pb-2 border-b border-[#171717]/[0.08]">
-              <i data-lucide="file" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-              <span id="final-upload-name" class="truncate font-medium text-[#171717]"></span>
-              <span id="final-upload-status" class="text-[11px] text-[#737373] truncate"></span>
-              <button onclick="clearScheduleUpload('final')" class="text-[#dc2626] hover:text-[#b91c1c] ml-auto shrink-0">
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-            <div id="final-exam-list" class="space-y-2"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- PAGE 4: IMPORTANT EVENTS VIEW -->
-      <section id="page-events" class="space-y-6 hidden">
-        <div
-          id="events-filter-bar"
-          class="glass-card sticky top-[132px] sm:top-[128px] lg:top-[68px] z-30 p-4 sm:p-5 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4"
-        >
-          <div>
-            <h2
-              class="text-sm font-medium text-[#171717] flex items-center gap-2"
-            >
-              <i data-lucide="calendar-days" class="w-4 h-4 text-[#737373]"></i>
-              <span>Academic calendar important events</span>
-            </h2>
-          </div>
-
-          <!-- Category Pill Filter Bar -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button
-              onclick="filterEvents('ALL')"
-              id="evt-filter-ALL"
-              class="evt-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#0284c7] text-white border-[#0284c7]"
-            >
-              All events
-            </button>
-            <button
-              onclick="filterEvents('ACADEMIC')"
-              id="evt-filter-ACADEMIC"
-              class="evt-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              <span
-                class="inline-block w-2 h-2 rounded-full bg-[#0284c7] mr-1.5"
-              ></span
-              >Academic
-            </button>
-            <button
-              onclick="filterEvents('EXAM')"
-              id="evt-filter-EXAM"
-              class="evt-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              <span
-                class="inline-block w-2 h-2 rounded-full bg-[#dc2626] mr-1.5"
-              ></span
-              >Exam
-            </button>
-            <button
-              onclick="filterEvents('PAYMENT')"
-              id="evt-filter-PAYMENT"
-              class="evt-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              <span
-                class="inline-block w-2 h-2 rounded-full bg-[#16a34a] mr-1.5"
-              ></span
-              >Payment
-            </button>
-            <button
-              onclick="filterEvents('HOLIDAY')"
-              id="evt-filter-HOLIDAY"
-              class="evt-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]"
-            >
-              <span
-                class="inline-block w-2 h-2 rounded-full bg-[#d97706] mr-1.5"
-              ></span
-              >Holiday
-            </button>
-          </div>
-        </div>
-        <!-- URGENT EVENT BANNER CONTAINER -->
-        <div id="events-banner-container"></div>
-        <div id="events-container" class="space-y-3"></div>
-      </section>
-    </main>
-
-    <!-- MODAL 1: ADD ASSESSMENT MODAL -->
-    <div
-      id="eval-modal"
-      class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div
-        class="rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto"
-      >
-        <div
-          class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3 mb-4"
-        >
-          <h3 class="text-sm font-medium text-[#171717] flex items-center gap-2">
-            <i data-lucide="plus-circle" class="w-4 h-4 text-[#0284c7]"></i>
-            <span>Add assessment</span>
-          </h3>
-          <button
-            onclick="closeEvalModal()"
-            class="text-[#737373] hover:text-[#171717] p-1.5 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150"
-          >
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-
-        <form id="eval-form" onsubmit="saveEvaluation(event)" class="space-y-4">
-          <input type="hidden" id="eval-date-id" />
-          <input type="hidden" id="eval-date-str" />
-
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Target date</label
-            >
-            <input
-              type="text"
-              id="eval-date-display"
-              readonly
-              class="w-full text-xs font-mono border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-medium text-[#525252] mb-1.5"
-                >Course code</label
-              >
-              <input
-                type="text"
-                id="eval-code"
-                placeholder="CSE 3811 (optional)"
-                class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[#525252] mb-1.5"
-                >Evaluation type *</label
-              >
-              <select
-                id="eval-type"
-                required
-                class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-              >
-                <option value="Class Test">Class Test</option>
-                <option value="Presentation">Presentation</option>
-                <option value="Assignment Deadline">Assignment Deadline</option>
-                <option value="Update">Update / Lab Task</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Course title *</label
-            >
-            <input
-              type="text"
-              id="eval-course-title"
-              required
-              placeholder="Artificial Intelligence"
-              class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Topic / description *</label
-            >
-            <input
-              type="text"
-              id="eval-desc"
-              required
-              placeholder="Agents"
-              class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-
-          <div class="pt-2 flex gap-3">
-            <button
-              type="button"
-              onclick="closeEvalModal()"
-              class="flex-1 px-4 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="flex-1 px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150"
-            >
-              Save entry
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- MODAL 1B: EDIT / REMOVE EXISTING ASSESSMENT MODAL -->
-    <div
-      id="eval-edit-modal"
-      class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div
-        class="rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto"
-      >
-        <div
-          class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3 mb-4"
-        >
-          <h3 class="text-sm font-medium text-[#171717] flex items-center gap-2">
-            <i data-lucide="edit-3" class="w-4 h-4 text-[#0284c7]"></i>
-            <span>Edit / remove assessment</span>
-          </h3>
-          <button
-            onclick="closeEditEvalModal()"
-            class="text-[#737373] hover:text-[#171717] p-1.5 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150"
-          >
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-
-        <form
-          id="eval-edit-form"
-          onsubmit="updateEvaluation(event)"
-          class="space-y-4"
-        >
-          <input type="hidden" id="edit-eval-id" />
-
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Target date</label
-            >
-            <input
-              type="text"
-              id="edit-eval-date-display"
-              readonly
-              class="w-full text-xs font-mono border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-medium text-[#525252] mb-1.5"
-                >Course code</label
-              >
-              <input
-                type="text"
-                id="edit-eval-code"
-                placeholder="CSE 3811 (optional)"
-                class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[#525252] mb-1.5"
-                >Evaluation type *</label
-              >
-              <select
-                id="edit-eval-type"
-                required
-                class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-              >
-                <option value="Class Test">Class Test</option>
-                <option value="Presentation">Presentation</option>
-                <option value="Assignment Deadline">Assignment Deadline</option>
-                <option value="Update">Update / Lab Task</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Course title *</label
-            >
-            <input
-              type="text"
-              id="edit-eval-course-title"
-              required
-              placeholder="Artificial Intelligence"
-              class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Topic / description *</label
-            >
-            <input
-              type="text"
-              id="edit-eval-desc"
-              required
-              class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-
-          <div class="pt-2 flex gap-2">
-            <button
-              type="button"
-              onclick="confirmDeleteEvaluation()"
-              class="px-3 py-2 text-xs font-medium text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] rounded-lg border border-[#dc2626]/25 transition-colors duration-150"
-            >
-              Remove
-            </button>
-            <button
-              type="button"
-              onclick="closeEditEvalModal()"
-              class="flex-1 px-3 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="flex-1 px-3 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150"
-            >
-              Save changes
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- MODAL 2: RESET CONFIRMATION -->
-    <div
-      id="reset-modal"
-      class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-center justify-center p-4"
-    >
-      <div class="rounded-2xl max-w-sm w-full p-6">
-        <div
-          class="w-10 h-10 rounded-xl bg-[#f4f4f5] text-[#dc2626] border border-[#dc2626]/25 flex items-center justify-center mx-auto mb-3"
-        >
-          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-        </div>
-        <h3 class="text-sm font-medium text-center text-[#171717]">
-          Reset all progress?
-        </h3>
-        <p class="text-xs text-center text-[#737373] mt-1.5">
-          This will clear custom assessment entries and meeting links.
-        </p>
-        <div class="mt-5 flex gap-3">
-          <button
-            onclick="closeResetModal()"
-            class="flex-1 px-4 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-          >
-            Cancel
-          </button>
-          <button
-            onclick="confirmReset()"
-            class="flex-1 px-4 py-2 text-xs font-medium text-white bg-[#dc2626] hover:bg-[#b91c1c] rounded-lg transition-colors duration-150"
-          >
-            Reset all
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODAL 3: MEETING LINK MODAL -->
-    <div
-      id="meeting-modal"
-      class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div
-        class="rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto"
-      >
-        <div
-          class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3 mb-4"
-        >
-          <h3 class="text-sm font-medium text-[#171717] flex items-center gap-2">
-            <i data-lucide="video" class="w-4 h-4 text-[#d97706]"></i>
-            <span>Makeup meeting link</span>
-          </h3>
-          <button
-            onclick="closeMeetingModal()"
-            class="text-[#737373] hover:text-[#171717] p-1.5 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150"
-          >
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-
-        <form
-          id="meeting-form"
-          onsubmit="saveMeetingLink(event)"
-          class="space-y-4"
-        >
-          <input type="hidden" id="meeting-tile-id" />
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Class date</label
-            >
-            <input
-              type="text"
-              id="meeting-tile-display"
-              readonly
-              class="w-full text-xs font-mono border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Meeting URL *</label
-            >
-            <input
-              type="url"
-              id="meeting-url"
-              required
-              placeholder="https://meet.google.com/..."
-              class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Alias text / display label</label
-            >
-            <input
-              type="text"
-              id="meeting-alias"
-              placeholder="Join Google Meet"
-              class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-          <div class="pt-2 flex gap-3">
-            <button
-              type="button"
-              onclick="removeMeetingLink()"
-              id="btn-remove-link"
-              class="px-4 py-2 text-xs font-medium text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#dc2626]/25 rounded-lg transition-colors duration-150 hidden"
-            >
-              Remove link
-            </button>
-            <button
-              type="button"
-              onclick="closeMeetingModal()"
-              class="flex-1 px-4 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="flex-1 px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150"
-            >
-              Save link
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- MODAL 4: FIREBASE SYNC MODAL -->
-    <div
-      id="sync-modal"
-      class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-center justify-center p-4"
-    >
-      <div class="rounded-2xl max-w-md w-full p-6 space-y-5">
-        <div
-          class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3"
-        >
-          <div class="flex items-center gap-2">
-            <i data-lucide="cloud-lightning" class="w-4 h-4 text-[#0284c7]"></i>
-            <h3 class="text-sm font-medium text-[#171717]">
-              Cross-device cloud sync
-            </h3>
-          </div>
-          <button
-            onclick="closeSyncModal()"
-            class="text-[#737373] hover:text-[#171717] p-1 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150"
-          >
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-
-        <div
-          class="bg-[#f4f4f5] p-4 rounded-xl border border-[#171717]/[0.08] text-center space-y-2"
-        >
-          <span class="text-xs text-[#737373] block">
-            Your unique device sync code
-          </span>
-          <div class="flex items-center justify-center gap-2">
-            <span
-              id="sync-code-display"
-              class="text-base font-medium tracking-wider text-[#171717] font-mono bg-[#ffffff] px-3 py-1.5 rounded-lg border border-[#171717]/[0.08]"
-            >
-              Verifying
-            </span>
-            <button
-              onclick="copySyncCode()"
-              class="p-2 text-[#525252] hover:text-[#171717] bg-[#ffffff] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-            >
-              <i data-lucide="copy" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-
-        <form
-          onsubmit="connectSyncCode(event)"
-          class="space-y-3 pt-2 border-t border-[#171717]/[0.08]"
-        >
-          <label class="block text-xs font-medium text-[#525252]">
-            Connect to existing session code
-          </label>
-          <div class="flex gap-2">
-            <input
-              type="text"
-              id="input-sync-code"
-              required
-              placeholder="FALL-2026-X9K2-M7P4"
-              class="flex-1 text-xs font-mono uppercase border rounded-lg px-3 py-2 outline-none"
-            />
-            <button
-              type="submit"
-              class="px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150"
-            >
-              Connect
-            </button>
-          </div>
-          <p
-            id="sync-status-msg"
-            class="text-xs text-[#16a34a] text-center hidden"
-          ></p>
-        </form>
-
-        <div class="pt-2 border-t border-[#171717]/[0.08] space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-[#525252]">Daily class hours</span>
-            <span class="text-[11px] text-[#737373]">Ongoing &amp; auto-complete cutoff</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="setting-start-time" class="block text-[11px] text-[#737373] mb-1">Ongoing from</label>
-              <input
-                type="time"
-                id="setting-start-time"
-                onchange="updateScheduleTimeSettings()"
-                class="w-full text-xs font-mono border rounded-lg px-2.5 py-1.5 outline-none"
-              />
-            </div>
-            <div>
-              <label for="setting-cutoff-time" class="block text-[11px] text-[#737373] mb-1">Completed after</label>
-              <input
-                type="time"
-                id="setting-cutoff-time"
-                onchange="updateScheduleTimeSettings()"
-                class="w-full text-xs font-mono border rounded-lg px-2.5 py-1.5 outline-none"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div class="pt-1">
-          <button
-            onclick="closeSyncModal()"
-            class="w-full py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODAL 5: STUDENT EXAM MODAL -->
-    <div
-      id="student-exam-modal"
-      class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div
-        class="rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto"
-      >
-        <div
-          class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3 mb-4"
-        >
-          <h3 class="text-sm font-medium text-[#171717] flex items-center gap-2">
-            <i data-lucide="graduation-cap" class="w-4 h-4 text-[#0284c7]"></i>
-            <span>Student exam entry</span>
-          </h3>
-          <button
-            onclick="closeStudentExamModal()"
-            class="text-[#737373] hover:text-[#171717] p-1.5 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150"
-          >
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-
-        <form
-          id="student-exam-form"
-          onsubmit="saveStudentExam(event)"
-          class="space-y-4"
-        >
-          <input type="hidden" id="student-exam-day-id" />
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Exam day</label
-            >
-            <input
-              type="text"
-              id="student-exam-day-display"
-              readonly
-              class="w-full text-xs font-mono border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Course *</label
-            >
-            <input
-              type="text"
-              id="student-exam-course"
-              required
-              placeholder="e.g. CSE 3811 - Artificial Intelligence"
-              class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Time slot *</label
-            >
-            <select
-              id="student-exam-slot"
-              required
-              class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-            >
-              <option value="9:00 AM – 11:00 AM">9:00 AM – 11:00 AM</option>
-              <option value="11:45 AM – 1:45 PM">11:45 AM – 1:45 PM</option>
-              <option value="2:30 PM – 4:30 PM">2:30 PM – 4:30 PM</option>
-            </select>
-          </div>
-
-          <div class="pt-2 flex gap-3">
-            <button
-              type="button"
-              onclick="closeStudentExamModal()"
-              class="flex-1 px-4 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="flex-1 px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150"
-            >
-              Add exam
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- MODAL 6: FACULTY EXAM DUTY MODAL -->
-    <div
-      id="faculty-duty-modal"
-      class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div
-        class="rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto"
-      >
-        <div
-          class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3 mb-4"
-        >
-          <h3 class="text-sm font-medium text-[#171717] flex items-center gap-2">
-            <i data-lucide="briefcase" class="w-4 h-4 text-[#d97706]"></i>
-            <span>Faculty exam duty</span>
-          </h3>
-          <button
-            onclick="closeFacultyDutyModal()"
-            class="text-[#737373] hover:text-[#171717] p-1.5 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150"
-          >
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-
-        <form
-          id="faculty-duty-form"
-          onsubmit="saveFacultyDuty(event)"
-          class="space-y-4"
-        >
-          <input type="hidden" id="faculty-duty-day-id" />
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Exam day</label
-            >
-            <input
-              type="text"
-              id="faculty-duty-day-display"
-              readonly
-              class="w-full text-xs font-mono border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-1.5"
-              >Number of duties on this day *</label
-            >
-            <input
-              type="number"
-              id="faculty-duty-count"
-              min="1"
-              max="3"
-              value="1"
-              required
-              oninput="syncFacultyDutySlotCheckboxes()"
-              onchange="syncFacultyDutySlotCheckboxes()"
-              class="w-full text-xs border rounded-lg px-3 py-2 outline-none"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#525252] mb-2"
-              >Duty time slot(s) *
-              <span id="faculty-duty-slot-hint" class="text-[11px] text-[#737373] font-normal ml-1"></span>
-            </label>
-            <div class="space-y-2 text-xs text-[#171717]">
-              <label
-                class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#f4f4f5] border border-[#171717]/[0.08] cursor-pointer"
-              >
-                <input
-                  type="checkbox"
-                  name="faculty-duty-slot"
-                  value="9:00 AM – 11:00 AM"
-                  onchange="syncFacultyDutySlotCheckboxes()"
-                  class="accent-[#0284c7]"
-                />
-                <span class="font-mono">9:00 AM – 11:00 AM</span>
-              </label>
-              <label
-                class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#f4f4f5] border border-[#171717]/[0.08] cursor-pointer"
-              >
-                <input
-                  type="checkbox"
-                  name="faculty-duty-slot"
-                  value="11:45 AM – 1:45 PM"
-                  onchange="syncFacultyDutySlotCheckboxes()"
-                  class="accent-[#0284c7]"
-                />
-                <span class="font-mono">11:45 AM – 1:45 PM</span>
-              </label>
-              <label
-                class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#f4f4f5] border border-[#171717]/[0.08] cursor-pointer"
-              >
-                <input
-                  type="checkbox"
-                  name="faculty-duty-slot"
-                  value="2:30 PM – 4:30 PM"
-                  onchange="syncFacultyDutySlotCheckboxes()"
-                  class="accent-[#0284c7]"
-                />
-                <span class="font-mono">2:30 PM – 4:30 PM</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="pt-2 flex gap-2">
-            <button
-              type="button"
-              id="btn-clear-faculty-duty"
-              onclick="clearFacultyDuty()"
-              class="px-3 py-2 text-xs font-medium text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#dc2626]/25 rounded-lg transition-colors duration-150 hidden"
-            >
+            <button type="button" id="btn-clear-routine" onclick="clearFacultyRoutine()"
+              class="hidden px-2.5 py-1.5 text-[11px] font-medium text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#dc2626]/25 rounded-lg transition-colors duration-150">
               Clear
             </button>
-            <button
-              type="button"
-              onclick="closeFacultyDutyModal()"
-              class="flex-1 px-4 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="flex-1 px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150"
-            >
-              Save duty
+            <label
+              class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+              <span>Upload routine</span>
+              <input type="file" id="faculty-routine-input" accept="image/*" multiple class="hidden"
+                onchange="handleFacultyRoutineUpload(this)" />
+            </label>
+          </div>
+        </div>
+        <div id="routine-review-panel"
+          class="hidden px-4 pb-4 pt-3 border-t border-[#171717]/[0.08] bg-[#fafafa] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-[#525252]">
+              Verify or edit parsed routine rows (Format: <span
+                class="font-mono text-[#171717]">Program-Course(Sec)-Time-Room</span>)
+            </span>
+            <button type="button" onclick="addBlankRoutineRow()"
+              class="px-2.5 py-1 text-[11px] font-medium text-[#0284c7] bg-[#f0f9ff] hover:bg-[#e0f2fe] border border-[#0284c7]/25 rounded-lg transition-colors">
+              + Add row
             </button>
           </div>
+          <div id="routine-review-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Parsing Status Banner (Visible during PDF/OCR parsing) -->
+      <div id="calendar-parsing-banner"
+        class="hidden bg-[#f0f9ff] border border-[#0284c7]/25 rounded-xl px-4 py-3 text-xs text-[#0369a1] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+          <span id="calendar-parsing-status-text" class="font-medium">Reading Academic Calendar PDF...</span>
+        </div>
+        <span class="font-mono text-[11px] text-[#0284c7]">Processing</span>
+      </div>
+
+      <!-- Calendar Months Container -->
+      <div id="calendar-container" class="space-y-6"></div>
+    </section>
+
+    <!-- PAGE 2: DASHBOARD & TRACKERS VIEW -->
+    <section id="page-dashboard" class="space-y-6 hidden">
+      <!-- Dashboard Top Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-4 glass-card text-[#171717] p-6 rounded-2xl flex items-center gap-6">
+          <div class="relative w-24 h-24 flex-shrink-0">
+            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+              <path class="text-[#171717]/[0.08]" stroke-width="3.5" stroke="currentColor" fill="none"
+                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <path id="overall-ring" class="text-[#0284c7] transition-[stroke-dasharray] duration-500 ease-out"
+                stroke-dasharray="0, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none"
+                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center tabular-nums">
+              <span id="overall-percentage" class="text-xl font-medium text-[#171717]">0%</span>
+              <span class="text-[11px] text-[#737373]">Done</span>
+            </div>
+          </div>
+          <div>
+            <h3 class="text-xs font-medium text-[#737373]">
+              Overall completion
+            </h3>
+            <p class="text-3xl font-medium text-[#171717] tabular-nums mt-1">
+              <span id="dash-completed-total">0</span>
+              <span id="dash-total-classes" class="text-sm font-normal text-[#737373]">/ 0</span>
+            </p>
+            <p class="text-xs text-[#525252] mt-1" id="dash-remaining-desc">
+              Upload an Academic Calendar PDF to begin
+            </p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3 glass-card p-6 rounded-2xl flex flex-col justify-between">
+          <div>
+            <h3 class="text-xs font-medium text-[#737373] flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-[#737373]"></i>
+              Class breakdown
+            </h3>
+            <div class="mt-4 space-y-4">
+              <div>
+                <div class="flex justify-between text-xs mb-1.5 tabular-nums">
+                  <span class="text-[#171717]">Regular on-campus</span>
+                  <span id="reg-count-label" class="text-[#525252]">0/43</span>
+                </div>
+                <div class="w-full bg-[#f4f4f5] h-1.5 rounded-full overflow-hidden">
+                  <div id="reg-progress-bar"
+                    class="bg-[#0284c7] h-full rounded-full w-0 transition-[width] duration-500"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1.5 tabular-nums">
+                  <span class="text-[#171717] flex items-center gap-1.5"><i data-lucide="video"
+                      class="w-4 h-4 text-[#d97706]"></i>
+                    Thu online makeup</span>
+                  <span id="makeup-count-label" class="text-[#d97706]">0/5</span>
+                </div>
+                <div class="w-full bg-[#f4f4f5] h-1.5 rounded-full overflow-hidden">
+                  <div id="makeup-progress-bar"
+                    class="bg-[#d97706] h-full rounded-full w-0 transition-[width] duration-500"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="md:col-span-2 lg:col-span-5 glass-card p-6 rounded-2xl flex flex-col justify-between">
+          <div class="flex justify-between items-center">
+            <h3 class="text-xs font-medium text-[#737373] flex items-center gap-2">
+              <i data-lucide="pen-tool" class="w-4 h-4 text-[#737373]"></i>
+              Planned assessments summary
+            </h3>
+            <span class="font-mono text-xs text-[#737373]">Custom log</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 tabular-nums">
+            <div class="bg-[#f4f4f5] p-3 rounded-xl border border-[#171717]/[0.08] flex flex-col justify-between">
+              <span id="sum-tests-count" class="text-2xl font-medium text-[#171717]">0</span>
+              <p class="text-xs text-[#737373] mt-1">Class tests</p>
+            </div>
+            <div class="bg-[#f4f4f5] p-3 rounded-xl border border-[#171717]/[0.08] flex flex-col justify-between">
+              <span id="sum-pres-count" class="text-2xl font-medium text-[#171717]">0</span>
+              <p class="text-xs text-[#737373] mt-1">Presentations</p>
+            </div>
+            <div class="bg-[#f4f4f5] p-3 rounded-xl border border-[#171717]/[0.08] flex flex-col justify-between">
+              <span id="sum-assign-count" class="text-2xl font-medium text-[#171717]">0</span>
+              <p class="text-xs text-[#737373] mt-1">Assignments</p>
+            </div>
+            <div class="bg-[#f4f4f5] p-3 rounded-xl border border-[#171717]/[0.08] flex flex-col justify-between">
+              <span id="sum-upd-count" class="text-2xl font-medium text-[#171717]">0</span>
+              <p class="text-xs text-[#737373] mt-1">Updates</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="text-sm font-medium text-[#171717] flex items-center gap-2 pt-2">
+        <i data-lucide="check-square" class="w-4 h-4 text-[#737373]"></i>
+        Track progress (12 classes single track / 24 classes paired track)
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="track-cards-grid"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+        <div class="glass-card p-6 rounded-2xl space-y-4">
+          <h3 class="text-sm font-medium text-[#171717] flex items-center justify-between">
+            <span class="flex items-center gap-2"><i data-lucide="list-ordered" class="w-4 h-4 text-[#737373]"></i>
+              Class schedule timeline</span>
+            <span class="text-xs text-[#737373]">Chronological</span>
+          </h3>
+          <div id="schedule-timeline" class="max-h-[380px] overflow-y-auto custom-scrollbar space-y-2 pr-1"></div>
+        </div>
+
+        <div class="glass-card p-6 rounded-2xl space-y-4">
+          <h3 class="text-sm font-medium text-[#171717] flex items-center gap-2">
+            <i data-lucide="video" class="w-4 h-4 text-[#d97706]"></i>
+            <span id="makeup-schedule-title">Thursday online makeup schedule</span>
+          </h3>
+          <div id="makeup-schedule-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: UPCOMING ASSESSMENTS / EVALUATIONS VIEW -->
+    <section id="page-assessments" class="space-y-6 hidden">
+      <!-- Header & Category Filters -->
+      <div class="glass-card p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-medium text-[#171717] flex items-center gap-2">
+            <i data-lucide="pen-tool" class="w-4 h-4 text-[#737373]"></i>
+            <span>Upcoming assessments &amp; examinations</span>
+          </h2>
+          <p class="text-xs text-[#737373] mt-1">
+            Planned evaluations sorted chronologically with live urgency
+            countdowns.
+          </p>
+        </div>
+
+        <!-- Type Category Filters -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="filterEvaluations('ALL')" id="eval-filter-ALL"
+            class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#0284c7] text-white border-[#0284c7]">
+            All types
+          </button>
+          <button onclick="filterEvaluations('Class Test')" id="eval-filter-Test"
+            class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#dc2626] mr-1.5"></span>Class tests
+          </button>
+          <button onclick="filterEvaluations('Presentation')" id="eval-filter-Pres"
+            class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#6366f1] mr-1.5"></span>Presentations
+          </button>
+          <button onclick="filterEvaluations('Assignment Deadline')" id="eval-filter-Assign"
+            class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#0284c7] mr-1.5"></span>Assignment deadlines
+          </button>
+          <button onclick="filterEvaluations('Update')" id="eval-filter-Upd"
+            class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#d97706] mr-1.5"></span>Updates
+          </button>
+          <button onclick="filterEvaluations('Exam/Duty')" id="eval-filter-ExamDuty"
+            class="eval-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#8b5cf6] mr-1.5"></span>Exam/Duty
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Status & Urgency Filter Control Section (Collapsed by Default) -->
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <button type="button" onclick="toggleSection('eval-filters-section')"
+          class="w-full px-4 py-3 cursor-pointer bg-[#f4f4f5] text-[#171717] flex items-center justify-between font-medium text-xs hover:bg-[#e4e4e7] transition-colors duration-150">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#737373]"></i>
+            <span>Filtering options</span>
+            <span class="text-[11px] font-normal text-[#737373]">Status &amp; urgency</span>
+          </div>
+          <i id="eval-filters-section-arrow" data-lucide="chevron-down"
+            class="w-4 h-4 transform transition-transform text-[#737373]"></i>
+        </button>
+        <div id="eval-filters-section" class="p-4 space-y-3 border-t border-[#171717]/[0.08] bg-[#ffffff] hidden">
+          <!-- Status Filter Pills -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-medium text-[#737373] mr-2 flex items-center gap-1.5">
+              <i data-lucide="filter" class="w-4 h-4 text-[#737373]"></i>
+              Status
+            </span>
+            <button onclick="setStatusFilter('ALL')" id="eval-status-ALL"
+              class="eval-status-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#0284c7] text-white border-[#0284c7]">
+              All statuses
+            </button>
+            <button onclick="setStatusFilter('UPCOMING')" id="eval-status-UPCOMING"
+              class="eval-status-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+              Upcoming
+            </button>
+            <button onclick="setStatusFilter('COMPLETED')" id="eval-status-COMPLETED"
+              class="eval-status-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+              Completed / Expired
+            </button>
+          </div>
+
+          <!-- Urgency Filter Pills -->
+          <div class="flex flex-wrap items-center gap-1.5 border-t border-[#171717]/[0.08] pt-3">
+            <span class="text-xs font-medium text-[#737373] mr-2 flex items-center gap-1.5">
+              <i data-lucide="clock" class="w-4 h-4 text-[#737373]"></i>
+              Urgency
+            </span>
+            <button onclick="setUrgencyFilter('ALL')" id="eval-urgency-ALL"
+              class="eval-urgency-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#0284c7] text-white border-[#0284c7]">
+              All urgency
+            </button>
+            <button onclick="setUrgencyFilter('URGENT')" id="eval-urgency-URGENT"
+              class="eval-urgency-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+              Urgent (&lt; 7 days)
+            </button>
+            <button onclick="setUrgencyFilter('PREPARE')" id="eval-urgency-PREPARE"
+              class="eval-urgency-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+              Prepare (7–14 days)
+            </button>
+            <button onclick="setUrgencyFilter('PLAN')" id="eval-urgency-PLAN"
+              class="eval-urgency-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+              Plan (&gt; 14 days)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Add Assessment via Formatted Text -->
+      <div class="glass-card p-4 rounded-2xl space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="quick-eval-input" class="text-xs font-medium text-[#171717] flex items-center gap-1.5">
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-[#0284c7]"></i>
+            <span>Quick add assessment</span>
+          </label>
+          <span class="text-[11px] text-[#737373] font-mono">
+            Course Title - Type - Date - Topic
+          </span>
+        </div>
+        <form onsubmit="quickAddAssessment(event)" class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="quick-eval-input" placeholder="e.g. AI - Class Test - Dec 29 - Monte Carlo"
+            class="flex-1 text-xs bg-[#ffffff] text-[#171717] border border-[#171717]/[0.16] focus:border-[#0284c7] rounded-lg px-3 py-2 outline-none" />
+          <button type="submit"
+            class="px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150 shrink-0 cursor-pointer">
+            Add to Calendar
+          </button>
         </form>
+        <p id="quick-eval-feedback" class="text-[11px] hidden"></p>
+      </div>
+
+      <!-- User Planned Evaluations Container -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-medium text-[#171717] flex items-center justify-between pt-1">
+          <span class="flex items-center gap-2"><i data-lucide="clipboard-list" class="w-4 h-4 text-[#737373]"></i>
+            User added assessments &amp; lab tasks</span>
+          <span class="text-xs text-[#737373]">Sorted chronologically</span>
+        </h3>
+        <div id="evaluations-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Collapsible Mid-Term Exam Block (Collapsed by Default) -->
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <button onclick="toggleSection('midterm-section')"
+          class="w-full px-4 sm:px-5 py-3.5 sm:py-4 cursor-pointer bg-[#f4f4f5] border-b border-[#171717]/[0.08] text-[#171717] flex items-center justify-between gap-3 font-medium text-xs sm:text-sm hover:bg-[#e4e4e7] transition-colors duration-150 text-left">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+            <i data-lucide="file-text" class="w-4 h-4 text-[#d97706] shrink-0"></i>
+            <span id="midterm-section-title">Mid-Term Examination Schedule</span>
+            <span id="midterm-section-days" class="font-mono tabular-nums text-xs text-[#737373] shrink-0">0 days</span>
+          </div>
+          <i id="midterm-section-arrow" data-lucide="chevron-down"
+            class="w-4 h-4 transform transition-transform text-[#737373] shrink-0"></i>
+        </button>
+        <div id="midterm-section" class="p-4 sm:p-5 space-y-3 bg-[#fafafa] hidden">
+          <!-- Upload schedule -->
+          <div id="midterm-upload-dropzone" ondragover="handleDropzoneDragOver(event, this)"
+            ondragleave="handleDropzoneDragLeave(event, this)" ondrop="handleScheduleFileDrop(event, this, 'midterm')"
+            class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 p-2.5 rounded-xl border-2 border-dashed border-[#171717]/15 bg-white/70 transition-colors duration-150">
+            <span class="text-xs text-[#737373] flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              Click or drag &amp; drop mid-term invigilation PDF
+            </span>
+            <label
+              class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-[#525252] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+              <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
+              <span>Choose PDF</span>
+              <input type="file" accept=".pdf,application/pdf" class="hidden"
+                onchange="handleScheduleUpload(this, 'midterm')" />
+            </label>
+          </div>
+          <div id="midterm-upload-preview"
+            class="hidden text-xs text-[#525252] flex items-center gap-2 pb-2 border-b border-[#171717]/[0.08]">
+            <i data-lucide="file" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+            <span id="midterm-upload-name" class="truncate font-medium text-[#171717]"></span>
+            <span id="midterm-upload-status" class="text-[11px] text-[#737373] truncate"></span>
+            <button onclick="clearScheduleUpload('midterm')"
+              class="text-[#dc2626] hover:text-[#b91c1c] ml-auto shrink-0">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="midterm-exam-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Collapsible Final Exam Block (Collapsed by Default) -->
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <button onclick="toggleSection('final-section')"
+          class="w-full px-4 sm:px-5 py-3.5 sm:py-4 bg-[#f4f4f5] border-b border-[#171717]/[0.08] text-[#171717] flex items-center justify-between gap-3 font-medium text-xs sm:text-sm hover:bg-[#e4e4e7] transition-colors duration-150 cursor-pointer text-left">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+            <i data-lucide="award" class="w-4 h-4 text-[#16a34a] shrink-0"></i>
+            <span id="final-section-title">Final Examination Window Schedule</span>
+            <span id="final-section-days" class="font-mono tabular-nums text-xs text-[#737373] shrink-0">0 days</span>
+          </div>
+          <i id="final-section-arrow" data-lucide="chevron-down"
+            class="w-4 h-4 transform transition-transform text-[#737373] shrink-0"></i>
+        </button>
+        <div id="final-section" class="p-4 sm:p-5 space-y-3 bg-[#fafafa] hidden">
+          <!-- Upload schedule -->
+          <div id="final-upload-dropzone" ondragover="handleDropzoneDragOver(event, this)"
+            ondragleave="handleDropzoneDragLeave(event, this)" ondrop="handleScheduleFileDrop(event, this, 'final')"
+            class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 p-2.5 rounded-xl border-2 border-dashed border-[#171717]/15 bg-white/70 transition-colors duration-150">
+            <span class="text-xs text-[#737373] flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              Click or drag &amp; drop final invigilation PDF
+            </span>
+            <label
+              class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-[#525252] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+              <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
+              <span>Choose PDF</span>
+              <input type="file" accept=".pdf,application/pdf" class="hidden"
+                onchange="handleScheduleUpload(this, 'final')" />
+            </label>
+          </div>
+          <div id="final-upload-preview"
+            class="hidden text-xs text-[#525252] flex items-center gap-2 pb-2 border-b border-[#171717]/[0.08]">
+            <i data-lucide="file" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+            <span id="final-upload-name" class="truncate font-medium text-[#171717]"></span>
+            <span id="final-upload-status" class="text-[11px] text-[#737373] truncate"></span>
+            <button onclick="clearScheduleUpload('final')" class="text-[#dc2626] hover:text-[#b91c1c] ml-auto shrink-0">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="final-exam-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: IMPORTANT EVENTS VIEW -->
+    <section id="page-events" class="space-y-6 hidden">
+      <div id="events-filter-bar"
+        class="glass-card sticky top-[132px] sm:top-[128px] lg:top-[68px] z-30 p-4 sm:p-5 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+        <div>
+          <h2 class="text-sm font-medium text-[#171717] flex items-center gap-2">
+            <i data-lucide="calendar-days" class="w-4 h-4 text-[#737373]"></i>
+            <span>Academic calendar important events</span>
+          </h2>
+        </div>
+
+        <!-- Category Pill Filter Bar -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="filterEvents('ALL')" id="evt-filter-ALL"
+            class="evt-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#0284c7] text-white border-[#0284c7]">
+            All events
+          </button>
+          <button onclick="filterEvents('ACADEMIC')" id="evt-filter-ACADEMIC"
+            class="evt-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#0284c7] mr-1.5"></span>Academic
+          </button>
+          <button onclick="filterEvents('EXAM')" id="evt-filter-EXAM"
+            class="evt-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#dc2626] mr-1.5"></span>Exam
+          </button>
+          <button onclick="filterEvents('PAYMENT')" id="evt-filter-PAYMENT"
+            class="evt-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#16a34a] mr-1.5"></span>Payment
+          </button>
+          <button onclick="filterEvents('HOLIDAY')" id="evt-filter-HOLIDAY"
+            class="evt-f-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7]">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#d97706] mr-1.5"></span>Holiday
+          </button>
+        </div>
+      </div>
+      <!-- URGENT EVENT BANNER CONTAINER -->
+      <div id="events-banner-container"></div>
+      <div id="events-container" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: ADD ASSESSMENT MODAL -->
+  <div id="eval-modal"
+    class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3 mb-4">
+        <h3 class="text-sm font-medium text-[#171717] flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-[#0284c7]"></i>
+          <span>Add assessment</span>
+        </h3>
+        <button onclick="closeEvalModal()"
+          class="text-[#737373] hover:text-[#171717] p-1.5 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="eval-form" onsubmit="saveEvaluation(event)" class="space-y-4">
+        <input type="hidden" id="eval-date-id" />
+        <input type="hidden" id="eval-date-str" />
+
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Target date</label>
+          <input type="text" id="eval-date-display" readonly
+            class="w-full text-xs font-mono border rounded-lg px-3 py-2 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-[#525252] mb-1.5">Course code</label>
+            <input type="text" id="eval-code" placeholder="CSE 3811 (optional)"
+              class="w-full text-xs border rounded-lg px-3 py-2 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#525252] mb-1.5">Evaluation type *</label>
+            <select id="eval-type" required class="w-full text-xs border rounded-lg px-3 py-2 outline-none">
+              <option value="Class Test">Class Test</option>
+              <option value="Presentation">Presentation</option>
+              <option value="Assignment Deadline">Assignment Deadline</option>
+              <option value="Update">Update / Lab Task</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Course title *</label>
+          <input type="text" id="eval-course-title" required placeholder="Artificial Intelligence"
+            class="w-full text-xs border rounded-lg px-3 py-2 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Topic / description *</label>
+          <input type="text" id="eval-desc" required placeholder="Agents"
+            class="w-full text-xs border rounded-lg px-3 py-2 outline-none" />
+        </div>
+
+        <div class="pt-2 flex gap-3">
+          <button type="button" onclick="closeEvalModal()"
+            class="flex-1 px-4 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+            Cancel
+          </button>
+          <button type="submit"
+            class="flex-1 px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150">
+            Save entry
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 1B: EDIT / REMOVE EXISTING ASSESSMENT MODAL -->
+  <div id="eval-edit-modal"
+    class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3 mb-4">
+        <h3 class="text-sm font-medium text-[#171717] flex items-center gap-2">
+          <i data-lucide="edit-3" class="w-4 h-4 text-[#0284c7]"></i>
+          <span>Edit / remove assessment</span>
+        </h3>
+        <button onclick="closeEditEvalModal()"
+          class="text-[#737373] hover:text-[#171717] p-1.5 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="eval-edit-form" onsubmit="updateEvaluation(event)" class="space-y-4">
+        <input type="hidden" id="edit-eval-id" />
+
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Target date</label>
+          <input type="text" id="edit-eval-date-display" readonly
+            class="w-full text-xs font-mono border rounded-lg px-3 py-2 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-[#525252] mb-1.5">Course code</label>
+            <input type="text" id="edit-eval-code" placeholder="CSE 3811 (optional)"
+              class="w-full text-xs border rounded-lg px-3 py-2 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#525252] mb-1.5">Evaluation type *</label>
+            <select id="edit-eval-type" required class="w-full text-xs border rounded-lg px-3 py-2 outline-none">
+              <option value="Class Test">Class Test</option>
+              <option value="Presentation">Presentation</option>
+              <option value="Assignment Deadline">Assignment Deadline</option>
+              <option value="Update">Update / Lab Task</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Course title *</label>
+          <input type="text" id="edit-eval-course-title" required placeholder="Artificial Intelligence"
+            class="w-full text-xs border rounded-lg px-3 py-2 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Topic / description *</label>
+          <input type="text" id="edit-eval-desc" required
+            class="w-full text-xs border rounded-lg px-3 py-2 outline-none" />
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="confirmDeleteEvaluation()"
+            class="px-3 py-2 text-xs font-medium text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] rounded-lg border border-[#dc2626]/25 transition-colors duration-150">
+            Remove
+          </button>
+          <button type="button" onclick="closeEditEvalModal()"
+            class="flex-1 px-3 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+            Cancel
+          </button>
+          <button type="submit"
+            class="flex-1 px-3 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150">
+            Save changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: RESET CONFIRMATION -->
+  <div id="reset-modal" class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-center justify-center p-4">
+    <div class="rounded-2xl max-w-sm w-full p-6">
+      <div
+        class="w-10 h-10 rounded-xl bg-[#f4f4f5] text-[#dc2626] border border-[#dc2626]/25 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+      </div>
+      <h3 class="text-sm font-medium text-center text-[#171717]">
+        Reset all progress?
+      </h3>
+      <p class="text-xs text-center text-[#737373] mt-1.5">
+        This will clear custom assessment entries and meeting links.
+      </p>
+      <div class="mt-5 flex gap-3">
+        <button onclick="closeResetModal()"
+          class="flex-1 px-4 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+          Cancel
+        </button>
+        <button onclick="confirmReset()"
+          class="flex-1 px-4 py-2 text-xs font-medium text-white bg-[#dc2626] hover:bg-[#b91c1c] rounded-lg transition-colors duration-150">
+          Reset all
+        </button>
       </div>
     </div>
+  </div>
 
-    <!-- Back to Top Button -->
-    <button
-      id="back-to-top-btn"
-      type="button"
-      onclick="scrollToTop()"
-      aria-label="Back to top"
-      class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#171717] text-[#ffffff] hover:bg-[#2a2a2d] border border-[#171717] shadow-[0_6px_16px_rgba(0,0,0,0.18)] text-xs font-medium opacity-0 pointer-events-none translate-y-2 transition-[opacity,transform,background-color] duration-150"
-    >
-      <i data-lucide="arrow-up" class="w-4 h-4 text-[#38bdf8]"></i>
-      <span>Back to top</span>
-    </button>
+  <!-- MODAL 3: MEETING LINK MODAL -->
+  <div id="meeting-modal"
+    class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3 mb-4">
+        <h3 class="text-sm font-medium text-[#171717] flex items-center gap-2">
+          <i data-lucide="video" class="w-4 h-4 text-[#d97706]"></i>
+          <span>Makeup meeting link</span>
+        </h3>
+        <button onclick="closeMeetingModal()"
+          class="text-[#737373] hover:text-[#171717] p-1.5 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
 
-    <!-- Application JavaScript -->
-    <script src="script.js"></script>
-  </body>
+      <form id="meeting-form" onsubmit="saveMeetingLink(event)" class="space-y-4">
+        <input type="hidden" id="meeting-tile-id" />
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Class date</label>
+          <input type="text" id="meeting-tile-display" readonly
+            class="w-full text-xs font-mono border rounded-lg px-3 py-2 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Meeting URL *</label>
+          <input type="url" id="meeting-url" required placeholder="https://meet.google.com/..."
+            class="w-full text-xs border rounded-lg px-3 py-2 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Alias text / display label</label>
+          <input type="text" id="meeting-alias" placeholder="Join Google Meet"
+            class="w-full text-xs border rounded-lg px-3 py-2 outline-none" />
+        </div>
+        <div class="pt-2 flex gap-3">
+          <button type="button" onclick="removeMeetingLink()" id="btn-remove-link"
+            class="px-4 py-2 text-xs font-medium text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#dc2626]/25 rounded-lg transition-colors duration-150 hidden">
+            Remove link
+          </button>
+          <button type="button" onclick="closeMeetingModal()"
+            class="flex-1 px-4 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+            Cancel
+          </button>
+          <button type="submit"
+            class="flex-1 px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150">
+            Save link
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: FIREBASE SYNC MODAL -->
+  <div id="sync-modal" class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-center justify-center p-4">
+    <div class="rounded-2xl max-w-md w-full p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud-lightning" class="w-4 h-4 text-[#0284c7]"></i>
+          <h3 class="text-sm font-medium text-[#171717]">
+            Cross-device cloud sync
+          </h3>
+        </div>
+        <button onclick="closeSyncModal()"
+          class="text-[#737373] hover:text-[#171717] p-1 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="bg-[#f4f4f5] p-4 rounded-xl border border-[#171717]/[0.08] text-center space-y-2">
+        <span class="text-xs text-[#737373] block">
+          Your unique device sync code
+        </span>
+        <div class="flex items-center justify-center gap-2">
+          <span id="sync-code-display"
+            class="text-base font-medium tracking-wider text-[#171717] font-mono bg-[#ffffff] px-3 py-1.5 rounded-lg border border-[#171717]/[0.08]">
+            Verifying
+          </span>
+          <button onclick="copySyncCode()"
+            class="p-2 text-[#525252] hover:text-[#171717] bg-[#ffffff] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <form onsubmit="connectSyncCode(event)" class="space-y-3 pt-2 border-t border-[#171717]/[0.08]">
+        <label class="block text-xs font-medium text-[#525252]">
+          Connect to existing session code
+        </label>
+        <div class="flex gap-2">
+          <input type="text" id="input-sync-code" required placeholder="FALL-2026-X9K2-M7P4"
+            class="flex-1 text-xs font-mono uppercase border rounded-lg px-3 py-2 outline-none" />
+          <button type="submit"
+            class="px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150">
+            Connect
+          </button>
+        </div>
+        <p id="sync-status-msg" class="text-xs text-[#16a34a] text-center hidden"></p>
+      </form>
+
+      <div class="pt-2 border-t border-[#171717]/[0.08] space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-[#525252]">Daily class hours</span>
+          <span class="text-[11px] text-[#737373]">Ongoing &amp; auto-complete cutoff</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="setting-start-time" class="block text-[11px] text-[#737373] mb-1">Ongoing from</label>
+            <input type="time" id="setting-start-time" onchange="updateScheduleTimeSettings()"
+              class="w-full text-xs font-mono border rounded-lg px-2.5 py-1.5 outline-none" />
+          </div>
+          <div>
+            <label for="setting-cutoff-time" class="block text-[11px] text-[#737373] mb-1">Completed after</label>
+            <input type="time" id="setting-cutoff-time" onchange="updateScheduleTimeSettings()"
+              class="w-full text-xs font-mono border rounded-lg px-2.5 py-1.5 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-1">
+        <button onclick="closeSyncModal()"
+          class="w-full py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4B: PUSH NOTIFICATIONS & ALERTS MODAL -->
+  <div id="alerts-modal" class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-center justify-center p-4">
+    <div class="rounded-2xl max-w-md w-full p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="bell-ring" class="w-4 h-4 text-[#0284c7]"></i>
+          <h3 class="text-sm font-medium text-[#171717]">
+            Push notifications &amp; alerts
+          </h3>
+        </div>
+        <button onclick="closeAlertsModal()"
+          class="text-[#737373] hover:text-[#171717] p-1 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="bg-[#f4f4f5] p-4 rounded-xl border border-[#171717]/[0.08] flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <span class="text-xs font-medium text-[#171717] block">Push notifications</span>
+          <span id="push-status-label" class="text-[11px] text-[#737373] block mt-0.5 leading-relaxed">
+            Get daily 8:15 AM alerts even when closed
+          </span>
+        </div>
+        <button type="button" id="btn-toggle-push" onclick="toggleWebPushSubscription()"
+          class="px-3 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150 shrink-0">
+          Enable alerts
+        </button>
+      </div>
+
+      <p class="text-[11px] text-[#737373] leading-relaxed">
+        Covers today's classes, online makeups, due assessments, and urgent academic deadlines (&lt; 3 days).
+      </p>
+
+      <p id="push-test-feedback" class="text-[11px] hidden"></p>
+
+      <div class="pt-1 flex gap-2">
+        <button type="button" onclick="sendTestNotification()"
+          class="px-3 py-2 text-xs font-medium text-[#0284c7] bg-[#f0f9ff] hover:bg-[#e0f2fe] border border-[#0284c7]/25 rounded-lg transition-colors duration-150 shrink-0">
+          Test alert
+        </button>
+        <button type="button" onclick="closeAlertsModal()"
+          class="flex-1 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: STUDENT EXAM MODAL -->
+  <div id="student-exam-modal"
+    class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3 mb-4">
+        <h3 class="text-sm font-medium text-[#171717] flex items-center gap-2">
+          <i data-lucide="graduation-cap" class="w-4 h-4 text-[#0284c7]"></i>
+          <span>Student exam entry</span>
+        </h3>
+        <button onclick="closeStudentExamModal()"
+          class="text-[#737373] hover:text-[#171717] p-1.5 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="student-exam-form" onsubmit="saveStudentExam(event)" class="space-y-4">
+        <input type="hidden" id="student-exam-day-id" />
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Exam day</label>
+          <input type="text" id="student-exam-day-display" readonly
+            class="w-full text-xs font-mono border rounded-lg px-3 py-2 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Course *</label>
+          <input type="text" id="student-exam-course" required placeholder="e.g. CSE 3811 - Artificial Intelligence"
+            class="w-full text-xs border rounded-lg px-3 py-2 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Time slot *</label>
+          <select id="student-exam-slot" required class="w-full text-xs border rounded-lg px-3 py-2 outline-none">
+            <option value="9:00 AM – 11:00 AM">9:00 AM – 11:00 AM</option>
+            <option value="11:45 AM – 1:45 PM">11:45 AM – 1:45 PM</option>
+            <option value="2:30 PM – 4:30 PM">2:30 PM – 4:30 PM</option>
+          </select>
+        </div>
+
+        <div class="pt-2 flex gap-3">
+          <button type="button" onclick="closeStudentExamModal()"
+            class="flex-1 px-4 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+            Cancel
+          </button>
+          <button type="submit"
+            class="flex-1 px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150">
+            Add exam
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 6: FACULTY EXAM DUTY MODAL -->
+  <div id="faculty-duty-modal"
+    class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3 mb-4">
+        <h3 class="text-sm font-medium text-[#171717] flex items-center gap-2">
+          <i data-lucide="briefcase" class="w-4 h-4 text-[#d97706]"></i>
+          <span>Faculty exam duty</span>
+        </h3>
+        <button onclick="closeFacultyDutyModal()"
+          class="text-[#737373] hover:text-[#171717] p-1.5 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="faculty-duty-form" onsubmit="saveFacultyDuty(event)" class="space-y-4">
+        <input type="hidden" id="faculty-duty-day-id" />
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Exam day</label>
+          <input type="text" id="faculty-duty-day-display" readonly
+            class="w-full text-xs font-mono border rounded-lg px-3 py-2 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-1.5">Number of duties on this day *</label>
+          <input type="number" id="faculty-duty-count" min="1" max="3" value="1" required
+            oninput="syncFacultyDutySlotCheckboxes()" onchange="syncFacultyDutySlotCheckboxes()"
+            class="w-full text-xs border rounded-lg px-3 py-2 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#525252] mb-2">Duty time slot(s) *
+            <span id="faculty-duty-slot-hint" class="text-[11px] text-[#737373] font-normal ml-1"></span>
+          </label>
+          <div class="space-y-2 text-xs text-[#171717]">
+            <label
+              class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#f4f4f5] border border-[#171717]/[0.08] cursor-pointer">
+              <input type="checkbox" name="faculty-duty-slot" value="9:00 AM – 11:00 AM"
+                onchange="syncFacultyDutySlotCheckboxes()" class="accent-[#0284c7]" />
+              <span class="font-mono">9:00 AM – 11:00 AM</span>
+            </label>
+            <label
+              class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#f4f4f5] border border-[#171717]/[0.08] cursor-pointer">
+              <input type="checkbox" name="faculty-duty-slot" value="11:45 AM – 1:45 PM"
+                onchange="syncFacultyDutySlotCheckboxes()" class="accent-[#0284c7]" />
+              <span class="font-mono">11:45 AM – 1:45 PM</span>
+            </label>
+            <label
+              class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#f4f4f5] border border-[#171717]/[0.08] cursor-pointer">
+              <input type="checkbox" name="faculty-duty-slot" value="2:30 PM – 4:30 PM"
+                onchange="syncFacultyDutySlotCheckboxes()" class="accent-[#0284c7]" />
+              <span class="font-mono">2:30 PM – 4:30 PM</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" id="btn-clear-faculty-duty" onclick="clearFacultyDuty()"
+            class="px-3 py-2 text-xs font-medium text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#dc2626]/25 rounded-lg transition-colors duration-150 hidden">
+            Clear
+          </button>
+          <button type="button" onclick="closeFacultyDutyModal()"
+            class="flex-1 px-4 py-2 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
+            Cancel
+          </button>
+          <button type="submit"
+            class="flex-1 px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150">
+            Save duty
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Back to Top Button (for non-Calendar tabs) -->
+  <button id="back-to-top-btn" type="button" onclick="scrollToTop()" aria-label="Navigate to Top"
+    class="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#171717] text-[#ffffff] hover:bg-[#2a2a2d] border border-[#38bdf8]/40 shadow-[0_6px_18px_rgba(0,0,0,0.22)] text-xs font-medium opacity-0 pointer-events-none translate-y-2 transition-[opacity,transform,background-color] duration-150">
+    <i data-lucide="arrow-up" class="w-4 h-4 text-[#38bdf8]"></i>
+    <span>Navigate to Top</span>
+  </button>
+
+  <!-- Application JavaScript -->
+  <script src="script.js?v=8"></script>
+</body>
+
 </html>
