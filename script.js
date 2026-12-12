@@ -56,8 +56,12 @@ let makeupMeetingLinks = {};
 let studentExamEntries = {};
 let facultyExamDuties = {};
 let facultyRoutineEntries = [];
+let studentRoutineEntries = [];
+let userRole = "";
+let pendingRoleSelection = "";
 
 let currentFilter = "ALL";
+let currentCourseFilter = "ALL";
 let currentEventFilter = "ALL";
 
 // Assessment Filters
@@ -76,6 +80,20 @@ const LINKS_STORAGE_KEY = "calendar_263_makeup_links_v1";
 const STUDENT_EXAMS_STORAGE_KEY = "calendar_263_student_exams_v1";
 const FACULTY_DUTIES_STORAGE_KEY = "calendar_263_faculty_duties_v1";
 const FACULTY_ROUTINE_STORAGE_KEY = "uiu_faculty_routine_v1";
+const STUDENT_ROUTINE_STORAGE_KEY = "uiu_student_routine_v1";
+const USER_ROLE_STORAGE_KEY = "uiu_user_role_v1";
+
+function getActiveRoutineEntries() {
+  return userRole === "student" ? studentRoutineEntries : facultyRoutineEntries;
+}
+
+function setActiveRoutineEntries(entries) {
+  if (userRole === "student") {
+    studentRoutineEntries = entries;
+  } else {
+    facultyRoutineEntries = entries;
+  }
+}
 const DYNAMIC_CALENDAR_KEY = "uiu_dynamic_academic_calendar_v1";
 const SCHEDULE_SETTINGS_KEY = "uiu_schedule_time_settings_v1";
 const SYNC_CODE_KEY = "calendar_263_sync_code_v1";
@@ -144,6 +162,12 @@ function loadState() {
 
     const savedFacultyRoutine = localStorage.getItem(FACULTY_ROUTINE_STORAGE_KEY);
     if (savedFacultyRoutine) facultyRoutineEntries = JSON.parse(savedFacultyRoutine);
+
+    const savedStudentRoutine = localStorage.getItem(STUDENT_ROUTINE_STORAGE_KEY);
+    if (savedStudentRoutine) studentRoutineEntries = JSON.parse(savedStudentRoutine);
+
+    const savedRole = localStorage.getItem(USER_ROLE_STORAGE_KEY);
+    if (savedRole === "student" || savedRole === "faculty") userRole = savedRole;
   } catch (e) {
     console.error("Failed loading state:", e);
   }
@@ -190,6 +214,11 @@ function saveState() {
       FACULTY_ROUTINE_STORAGE_KEY,
       JSON.stringify(facultyRoutineEntries),
     );
+    localStorage.setItem(
+      STUDENT_ROUTINE_STORAGE_KEY,
+      JSON.stringify(studentRoutineEntries),
+    );
+    localStorage.setItem(USER_ROLE_STORAGE_KEY, userRole);
 
     if (db && syncCode && !isRemoteUpdating) {
       db.ref("UIU_Calendar_263/sync_sessions/" + syncCode).set({
@@ -209,6 +238,8 @@ function saveState() {
         studentExamEntries,
         facultyExamDuties,
         facultyRoutineEntries,
+        studentRoutineEntries,
+        userRole,
         lastUpdated: Date.now(),
       });
     }
@@ -249,15 +280,23 @@ function setupFirebaseSync() {
       facultyRoutineEntries = Array.isArray(data.facultyRoutineEntries)
         ? data.facultyRoutineEntries
         : [];
+      studentRoutineEntries = Array.isArray(data.studentRoutineEntries)
+        ? data.studentRoutineEntries
+        : [];
+      if (!hasSelectedRole() && (data.userRole === "student" || data.userRole === "faculty")) {
+        userRole = data.userRole;
+      }
 
       syncPastClassesAndEvents();
       updateHeaderAndBanners();
+      syncRoleUi();
       renderCalendar();
       if (typeof renderRoutineReviewList === "function") {
         renderRoutineReviewList();
       }
       renderDashboard();
       renderEvaluations();
+      applyDefaultExamSectionState();
       renderEvents();
 
       isRemoteUpdating = false;
@@ -318,6 +357,11 @@ function updateHeaderAndBanners() {
   if (midDaysEl) {
     midDaysEl.textContent = `${MIDTERM_DAYS.length} day${MIDTERM_DAYS.length === 1 ? "" : "s"}`;
   }
+  const isMidDone = isExamWindowCompleted("midterm");
+  const midBadgeEl = document.getElementById("midterm-completed-badge");
+  if (midBadgeEl) midBadgeEl.classList.toggle("hidden", !isMidDone);
+  syncExamUploadDisabledState("midterm", isMidDone);
+
   if (finTitleEl) {
     finTitleEl.textContent = finEvent
       ? `Final Examination Window Schedule (${finEvent.dateDisplay})`
@@ -326,6 +370,10 @@ function updateHeaderAndBanners() {
   if (finDaysEl) {
     finDaysEl.textContent = `${FINAL_DAYS.length} day${FINAL_DAYS.length === 1 ? "" : "s"}`;
   }
+  const isFinDone = isExamWindowCompleted("final");
+  const finBadgeEl = document.getElementById("final-completed-badge");
+  if (finBadgeEl) finBadgeEl.classList.toggle("hidden", !isFinDone);
+  syncExamUploadDisabledState("final", isFinDone);
   if (makeupTitleEl) {
     const makeupCount = ALL_CLASSES.filter((c) => c.isMakeup).length;
     makeupTitleEl.textContent =
@@ -411,6 +459,7 @@ function switchPage(page) {
     window.scrollTo({ top: 0, behavior: "auto" });
   } else if (page === "assessments") {
     renderEvaluations();
+    applyDefaultExamSectionState();
     window.scrollTo({ top: 0, behavior: "auto" });
   } else if (page === "events") {
     renderEvents();
@@ -494,6 +543,54 @@ function updateBackToTopVisibility() {
 }
 
 window.addEventListener("scroll", updateBackToTopVisibility, { passive: true });
+
+function setCourseFilter(courseCode) {
+  currentCourseFilter = courseCode || "ALL";
+  renderCourseFilterChips();
+  renderCalendar();
+}
+
+function renderCourseFilterChips() {
+  const bar = document.getElementById("course-filter-bar");
+  const chipsEl = document.getElementById("course-filter-chips");
+  if (!bar || !chipsEl) return;
+
+  const entries = getActiveRoutineEntries() || [];
+  const courses = Array.from(
+    new Set(
+      entries
+        .map((e) => String(e.course || "").trim().toUpperCase())
+        .filter(Boolean),
+    ),
+  ).sort();
+
+  if (courses.length === 0) {
+    currentCourseFilter = "ALL";
+    bar.classList.add("hidden");
+    chipsEl.innerHTML = "";
+    return;
+  }
+
+  if (currentCourseFilter !== "ALL" && !courses.includes(currentCourseFilter)) {
+    currentCourseFilter = "ALL";
+  }
+
+  bar.classList.remove("hidden");
+  const allActive = currentCourseFilter === "ALL";
+  const activeCls =
+    "course-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#0284c7] text-white border-[#0284c7] cursor-pointer";
+  const inactiveCls =
+    "course-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 bg-[#f4f4f5] text-[#525252] border-[#171717]/[0.08] hover:text-[#171717] hover:bg-[#e4e4e7] cursor-pointer";
+
+  chipsEl.innerHTML = [
+    `<button type="button" onclick="setCourseFilter('ALL')" class="${allActive ? activeCls : inactiveCls}">All courses</button>`,
+    ...courses.map((course) => {
+      const isAct = currentCourseFilter === course;
+      const safeAttr = course.replace(/'/g, "\\'");
+      return `<button type="button" onclick="setCourseFilter('${safeAttr}')" class="${isAct ? activeCls : inactiveCls}">${escapeRoutineHtml(course)}</button>`;
+    }),
+  ].join("");
+}
 
 function setFilter(filter) {
   currentFilter = filter;
@@ -762,8 +859,21 @@ function renderCalendar() {
         : null;
   const trimesterEndShort = formatDateFromStr(trimesterEndDateStr, false);
 
+  const activeCourseTracks = new Set();
+  if (currentCourseFilter !== "ALL") {
+    (getActiveRoutineEntries() || []).forEach((entry) => {
+      if (String(entry.course || "").trim().toUpperCase() === currentCourseFilter) {
+        if (entry.day1) activeCourseTracks.add(entry.day1);
+        if (entry.day2) activeCourseTracks.add(entry.day2);
+      }
+    });
+  }
+
   const getFilteredClassesForMonth = (monthKey) =>
     ALL_CLASSES.filter((c) => c.dateStr && c.dateStr.slice(0, 7) === monthKey).filter((c) => {
+      const matchesCourse =
+        currentCourseFilter === "ALL" || activeCourseTracks.has(c.track);
+      if (!matchesCourse) return false;
       if (currentFilter === "ALL") return true;
       if (currentFilter === "MAKEUP") return c.isMakeup;
       if (currentFilter === "SAT-TUE")
@@ -774,7 +884,9 @@ function renderCalendar() {
     });
 
   const visibleMonths = months.filter(
-    (m) => getFilteredClassesForMonth(m).length > 0 || currentFilter === "ALL",
+    (m) =>
+      getFilteredClassesForMonth(m).length > 0 ||
+      (currentFilter === "ALL" && currentCourseFilter === "ALL"),
   );
   const firstVisibleMonth = visibleMonths[0];
   const lastVisibleMonth = visibleMonths[visibleMonths.length - 1];
@@ -782,7 +894,11 @@ function renderCalendar() {
   months.forEach((m) => {
     const filteredClasses = getFilteredClassesForMonth(m);
 
-    if (filteredClasses.length === 0 && currentFilter !== "ALL") return;
+    if (
+      filteredClasses.length === 0 &&
+      (currentFilter !== "ALL" || currentCourseFilter !== "ALL")
+    )
+      return;
 
     const monthTotalCount = filteredClasses.length;
     const monthCompletedCount = filteredClasses.filter((c) =>
@@ -994,8 +1110,17 @@ function renderCalendar() {
         }
       }
 
-      const matchingRoutines = (facultyRoutineEntries || [])
-        .filter((entry) => entry.day1 === item.track || entry.day2 === item.track)
+      const matchingRoutines = (getActiveRoutineEntries() || [])
+        .filter((entry) => {
+          const matchesTrack =
+            entry.day1 === item.track || entry.day2 === item.track;
+          if (!matchesTrack) return false;
+          if (currentCourseFilter === "ALL") return true;
+          return (
+            String(entry.course || "").trim().toUpperCase() ===
+            currentCourseFilter
+          );
+        })
         .sort(
           (a, b) =>
             parseRoutineStartMinutes(a.time) - parseRoutineStartMinutes(b.time),
@@ -1161,7 +1286,7 @@ function createExamCalendarTile(exam) {
   const startDate = new Date(exam.startDateStr);
   startDate.setHours(0, 0, 0, 0);
   const daysUntil = Math.ceil((startDate - today) / (1000 * 60 * 60 * 24));
-  const isExamDone = isDatePassed(exam.endDateStr);
+  const isExamDone = isBdtCutoffPassed(exam.endDateStr);
   const isExamOngoing = !isExamDone && daysUntil <= 0;
 
   const statusText = isExamDone
@@ -1203,14 +1328,24 @@ function createExamCalendarTile(exam) {
     </div>
 
     <div class="mt-3 pt-2 border-t border-[#e11d48]/15 flex items-center justify-between gap-2 flex-wrap">
-      <button
-        type="button"
-        onclick="navigateToExamSection('${exam.sectionId}')"
-        class="text-[10px] font-semibold text-white bg-[#e11d48] hover:bg-[#be123c] px-3 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer"
-      >
-        <i data-lucide="calendar-check" class="w-3 h-3"></i>
-        <span>Plan</span>
-      </button>
+      ${isExamDone
+        ? `<button
+            type="button"
+            disabled
+            aria-disabled="true"
+            class="text-[10px] font-semibold text-slate-400 bg-slate-100 border border-slate-200 px-3 py-1 rounded flex items-center gap-1 cursor-not-allowed"
+          >
+            <i data-lucide="lock" class="w-3 h-3"></i>
+            <span>Plan</span>
+          </button>`
+        : `<button
+            type="button"
+            onclick="navigateToExamSection('${exam.sectionId}')"
+            class="text-[10px] font-semibold text-white bg-[#e11d48] hover:bg-[#be123c] px-3 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer"
+          >
+            <i data-lucide="calendar-check" class="w-3 h-3"></i>
+            <span>Plan</span>
+          </button>`}
       ${statusBadgeHtml}
     </div>
   `;
@@ -1596,6 +1731,9 @@ function renderDashboard() {
 
     trackGrid.appendChild(card);
   });
+
+  renderCourseProgressCards();
+
   // Add inside renderDashboard()
   renderDashboardTimeline();
 
@@ -1695,6 +1833,7 @@ function renderDashboard() {
 
 function openEvalModal(dateId, dateDisplay, event) {
   if (event) event.stopPropagation();
+  if (!requireRoleSelected("Select your role before adding assessments.")) return;
   const classObj = ALL_CLASSES.find((c) => c.id === dateId);
 
   // Prevent opening modal for past dates
@@ -1722,6 +1861,7 @@ function closeEvalModal() {
 
 function saveEvaluation(e) {
   e.preventDefault();
+  if (!requireRoleSelected("Select your role before adding assessments.")) return;
   const dateId = document.getElementById("eval-date-id").value;
   const dateStr = document.getElementById("eval-date-str").value;
   const code = document.getElementById("eval-code").value.trim().toUpperCase();
@@ -1792,6 +1932,7 @@ function showQuickEvalFeedback(msg, isError) {
 
 function quickAddAssessment(event) {
   event.preventDefault();
+  if (!requireRoleSelected("Select your role before adding assessments.")) return;
   const inputEl = document.getElementById("quick-eval-input");
   if (!inputEl) return;
 
@@ -2057,17 +2198,37 @@ function toggleSection(secId) {
   }
 }
 
+function isBdtCutoffPassed(dateStr, cutoffTime) {
+  if (!dateStr) return false;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const [cutH, cutM] = (cutoffTime || scheduleSettings.cutoffTime || "16:30")
+    .split(":")
+    .map(Number);
+  // BDT is UTC+6
+  const cutoffUtcMs = Date.UTC(y, m - 1, d, cutH - 6, cutM, 0, 0);
+  return Date.now() >= cutoffUtcMs;
+}
+
 function shouldExpandExamSchedule(daysList) {
   if (!daysList || daysList.length === 0) return false;
+  const sortedDates = daysList
+    .map((d) => d && d.dateStr)
+    .filter(Boolean)
+    .sort();
+  if (sortedDates.length === 0) return false;
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const startDate = new Date(daysList[0].dateStr);
+  const startDate = new Date(sortedDates[0]);
   startDate.setHours(0, 0, 0, 0);
   const daysUntilStart = Math.ceil((startDate - today) / (1000 * 60 * 60 * 24));
 
-  const lastDayStr = daysList[daysList.length - 1].dateStr;
-  return daysUntilStart <= 10 && !isDatePassed(lastDayStr);
+  const lastDayStr = sortedDates[sortedDates.length - 1];
+  return (
+    daysUntilStart <= 10 &&
+    !isBdtCutoffPassed(lastDayStr, scheduleSettings.cutoffTime || "16:30")
+  );
 }
 
 function navigateToExamSection(sectionId) {
@@ -2273,7 +2434,59 @@ async function parseInvigilationPdf(file) {
     .filter((r) => r.dateStr && r.slot);
 }
 
+function isExamWindowCompleted(examType) {
+  const daysList = examType === "midterm" ? MIDTERM_DAYS : FINAL_DAYS;
+  const lastDate = (daysList || [])
+    .map((d) => d && d.dateStr)
+    .filter(Boolean)
+    .sort()
+    .pop();
+  return Boolean(lastDate && isBdtCutoffPassed(lastDate));
+}
+
+function syncExamUploadDisabledState(examType, isDone) {
+  const dropzone = document.getElementById(`${examType}-upload-dropzone`);
+  const label = document.getElementById(`${examType}-upload-label`);
+  const input = document.getElementById(`${examType}-upload-input`);
+  const hint = document.getElementById(`${examType}-upload-hint`);
+
+  if (input) input.disabled = Boolean(isDone);
+  if (dropzone) {
+    dropzone.dataset.disabled = isDone ? "true" : "false";
+    dropzone.classList.toggle("opacity-60", Boolean(isDone));
+    dropzone.classList.toggle("cursor-not-allowed", Boolean(isDone));
+    if (isDone) dropzone.classList.remove("dropzone-active");
+  }
+  if (label) {
+    label.classList.toggle("opacity-50", Boolean(isDone));
+    label.classList.toggle("cursor-not-allowed", Boolean(isDone));
+    label.classList.toggle("pointer-events-none", Boolean(isDone));
+    label.classList.toggle("cursor-pointer", !isDone);
+    label.classList.toggle("hover:bg-[#e4e4e7]", !isDone);
+  }
+  if (hint) {
+    const hintTextEl = hint.querySelector("span");
+    const defaultMsg =
+      examType === "midterm"
+        ? "Click or drag & drop mid-term invigilation PDF"
+        : "Click or drag & drop final invigilation PDF";
+    if (hintTextEl) {
+      hintTextEl.textContent = isDone
+        ? "Exam completed — PDF upload disabled"
+        : defaultMsg;
+    }
+  }
+}
+
 async function handleScheduleUpload(input, examType) {
+  if (!requireRoleSelected("Select your role before uploading materials.")) {
+    if (input) input.value = "";
+    return;
+  }
+  if (isExamWindowCompleted(examType)) {
+    if (input) input.value = "";
+    return;
+  }
   if (!input.files || !input.files[0]) return;
   const file = input.files[0];
   const preview = document.getElementById(examType + "-upload-preview");
@@ -2395,6 +2608,7 @@ function findExamDayById(dayId) {
 }
 
 function openStudentExamModal(dayId) {
+  if (!requireRoleSelected("Select your role before adding exam entries.")) return;
   const day = findExamDayById(dayId);
   if (!day || completedExams.has(day.id) || isDatePassed(day.dateStr)) return;
   document.getElementById("student-exam-day-id").value = day.id;
@@ -2481,6 +2695,7 @@ function syncFacultyDutySlotCheckboxes() {
 }
 
 function openFacultyDutyModal(dayId) {
+  if (!requireRoleSelected("Select your role before adding faculty duties.")) return;
   const day = findExamDayById(dayId);
   if (!day || completedExams.has(day.id) || isDatePassed(day.dateStr)) return;
   document.getElementById("faculty-duty-day-id").value = day.id;
@@ -2657,6 +2872,26 @@ function renderExamDaysList(containerEl, daysList, today) {
         </div>`
       : "";
 
+    const isUnselectedRole = !hasSelectedRole();
+    const isFacultyRole = userRole === "faculty";
+    const actionBtnsHtml = isDone
+      ? `<button type="button" disabled class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed inline-flex items-center gap-1">
+            <i data-lucide="lock" class="w-3 h-3"></i> Locked
+          </button>`
+      : isUnselectedRole
+        ? `<button type="button" onclick="openRoleSelectModal('Select your role before adding exam entries or duties.')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition-colors inline-flex items-center gap-1">
+            <i data-lucide="user-check" class="w-3 h-3"></i> Select role to add
+          </button>`
+        : isFacultyRole
+          ? isPdfImportedDuty(facultyDuty)
+            ? ""
+            : `<button onclick="openFacultyDutyModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors">
+                  ${facultyDuty ? "Edit Duty" : "+ Faculty Duty"}
+                </button>`
+          : `<button onclick="openStudentExamModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-colors">
+              + Student Exam
+            </button>`;
+
     const item = document.createElement("div");
     item.className = `p-3 rounded-xl border text-xs ${isDone ? "bg-emerald-50 border-emerald-300 opacity-75" : "bg-white border-slate-200"}`;
     item.innerHTML = `
@@ -2666,23 +2901,10 @@ function renderExamDaysList(containerEl, daysList, today) {
           <span class="px-2 py-0.5 rounded-md border text-[10px] ${isDone ? "bg-emerald-100 text-emerald-800 border-emerald-300 font-medium" : urgencyClass}">${urgencyBadge}</span>
         </div>
         <div class="flex items-center gap-1.5">
-          ${isDone
-        ? `<button type="button" disabled class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed inline-flex items-center gap-1">
-                <i data-lucide="lock" class="w-3 h-3"></i> Locked
-              </button>`
-        : `<button onclick="openStudentExamModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-colors">
-                + Student Exam
-              </button>
-              ${isPdfImportedDuty(facultyDuty)
-          ? ""
-          : `<button onclick="openFacultyDutyModal('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors">
-                    ${facultyDuty ? "Edit Duty" : "+ Faculty Duty"}
-                  </button>`}`
-      }
+          ${actionBtnsHtml}
         </div>
       </div>
-      ${studentHtml}
-      ${facultyHtml}
+      ${isUnselectedRole ? studentHtml + facultyHtml : isFacultyRole ? facultyHtml : studentHtml}
     `;
     containerEl.appendChild(item);
   });
@@ -2696,35 +2918,38 @@ function getCombinedEvaluations() {
 
   const allExamDays = [...MIDTERM_DAYS, ...FINAL_DAYS];
   allExamDays.forEach((d) => {
-    const studentEntries = studentExamEntries[d.id] || [];
-    studentEntries.forEach((entry) => {
-      combined.push({
-        id: entry.id,
-        dayId: d.id,
-        dateStr: d.dateStr,
-        code: entry.course,
-        title: d.display,
-        type: "Exam/Duty",
-        subType: "Student Exam",
-        desc: `Time Slot: ${entry.slot}`,
-        source: "student-exam",
+    if (!hasSelectedRole() || userRole === "student") {
+      const studentEntries = studentExamEntries[d.id] || [];
+      studentEntries.forEach((entry) => {
+        combined.push({
+          id: entry.id,
+          dayId: d.id,
+          dateStr: d.dateStr,
+          code: entry.course,
+          title: d.display,
+          type: "Exam/Duty",
+          subType: "Student Exam",
+          desc: `Time Slot: ${entry.slot}`,
+          source: "student-exam",
+        });
       });
-    });
-
-    const duty = facultyExamDuties[d.id];
-    if (duty) {
-      combined.push({
-        id: "fd-" + d.id,
-        dayId: d.id,
-        dateStr: d.dateStr,
-        code: "Faculty Duty",
-        title: d.display,
-        type: "Exam/Duty",
-        subType: "Faculty Duty",
-        desc: `${duty.count} ${duty.count === 1 ? "duty" : "duties"} — ${duty.slots.join(", ")}`,
-        source: "faculty-duty",
-        fromPdf: isPdfImportedDuty(duty),
-      });
+    }
+    if (!hasSelectedRole() || userRole === "faculty") {
+      const duty = facultyExamDuties[d.id];
+      if (duty) {
+        combined.push({
+          id: "fd-" + d.id,
+          dayId: d.id,
+          dateStr: d.dateStr,
+          code: "Faculty Duty",
+          title: d.display,
+          type: "Exam/Duty",
+          subType: "Faculty Duty",
+          desc: `${duty.count} ${duty.count === 1 ? "duty" : "duties"} — ${duty.slots.join(", ")}`,
+          source: "faculty-duty",
+          fromPdf: isPdfImportedDuty(duty),
+        });
+      }
     }
   });
 
@@ -3331,6 +3556,7 @@ function confirmReset() {
   studentExamEntries = {};
   facultyExamDuties = {};
   facultyRoutineEntries = [];
+  studentRoutineEntries = [];
   saveState();
   renderCalendar();
   if (typeof renderRoutineReviewList === "function") {
@@ -3396,11 +3622,13 @@ window.addEventListener(
       renderEvents();
     }
     updateNavigation();
+    syncRoleUi();
     if (typeof renderRoutineReviewList === "function") {
       renderRoutineReviewList();
     }
     setupFirebaseSync();
     initPwaAndMobileHooks();
+    startLiveCutoffWatcher();
     if (currentPage === "calendar") {
       scrollToCurrentDay();
     }
@@ -3959,30 +4187,6 @@ async function handleHostCalendarPdfUpload(input) {
   }
 }
 
-let deferredInstallPrompt = null;
-
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-  const mobileBtn = document.getElementById("btn-install-mobile");
-  if (mobileBtn) mobileBtn.classList.remove("hidden");
-});
-
-window.addEventListener("appinstalled", () => {
-  deferredInstallPrompt = null;
-  const mobileBtn = document.getElementById("btn-install-mobile");
-  if (mobileBtn) mobileBtn.classList.add("hidden");
-});
-
-async function promptPwaInstall() {
-  if (!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
-  deferredInstallPrompt = null;
-  const mobileBtn = document.getElementById("btn-install-mobile");
-  if (mobileBtn) mobileBtn.classList.add("hidden");
-}
-
 function initPwaAndMobileHooks() {
   // Register Service Worker for PWA installability & offline cache on HTTP(S)
   if (
@@ -4019,13 +4223,26 @@ function getDailySummaryItems() {
   const todayStr = toLocalDateStr(today);
   const items = [];
 
+  const isFacultyRole = userRole === "faculty";
+  const isStudentRole = userRole === "student";
+
   // 1. Today's active class / online makeup
   ALL_CLASSES.forEach((cls) => {
     if (cls.dateStr === todayStr && !completedClasses.has(cls.id) && !isDatePassed(cls.dateStr)) {
+      const routineCount = (getActiveRoutineEntries() || []).filter(
+        (r) => r.day1 === cls.track || r.day2 === cls.track,
+      ).length;
+      const countSuffix = routineCount > 0 ? ` · ${routineCount} ${routineCount === 1 ? "class" : "classes"}` : "";
       items.push({
         label: cls.isMakeup
-          ? `Online Makeup: ${cls.track} #${cls.classNo}`
-          : `Class Today: ${cls.track} #${cls.classNo}`,
+          ? isFacultyRole
+            ? `Online Makeup (Teach): ${cls.track} #${cls.classNo}${countSuffix}`
+            : isStudentRole
+              ? `Online Makeup Class: ${cls.track} #${cls.classNo}${countSuffix}`
+              : `Online Makeup: ${cls.track} #${cls.classNo}${countSuffix}`
+          : isFacultyRole
+            ? `Teaching Today: ${cls.track} #${cls.classNo}${countSuffix}`
+            : `Class Today: ${cls.track} #${cls.classNo}${countSuffix}`,
         tone: cls.isMakeup ? "amber" : "violet",
         action: "switchPage('calendar'); scrollToCurrentDay();",
       });
@@ -4039,7 +4256,11 @@ function getDailySummaryItems() {
     const lastStr = daysList[daysList.length - 1].dateStr;
     if (todayStr >= firstStr && !isDatePassed(lastStr)) {
       items.push({
-        label: `${name} Ongoing`,
+        label: isFacultyRole
+          ? `${name} Ongoing (Invigilation)`
+          : isStudentRole
+            ? `${name} Ongoing (Exam)`
+            : `${name} Ongoing`,
         tone: "rose",
         action: `navigateToExamSection('${sectionId}')`,
       });
@@ -4048,21 +4269,35 @@ function getDailySummaryItems() {
   checkExamWindow(MIDTERM_DAYS, "Mid-Term Exam", "midterm-section");
   checkExamWindow(FINAL_DAYS, "Final Exam", "final-section");
 
-  // 3. Assessments due today or tomorrow
+  // 3. Assessments / Duties due today or tomorrow
   getCombinedEvaluations().forEach((ev) => {
     if (!ev.dateStr || isDatePassed(ev.dateStr)) return;
     const [y, m, d] = ev.dateStr.split("-").map(Number);
     const diff = Math.round((new Date(y, m - 1, d) - today) / (1000 * 60 * 60 * 24));
     const title = ev.title || ev.code || "Assessment";
     if (diff === 0) {
+      const prefix =
+        ev.source === "faculty-duty"
+          ? "Duty Today"
+          : ev.source === "student-exam"
+            ? "Exam Today"
+            : isFacultyRole
+              ? "Scheduled Today"
+              : "Due Today";
       items.push({
-        label: `Due Today: ${title} (${ev.type})`,
+        label: `${prefix}: ${title} (${ev.type})`,
         tone: "rose",
         action: "switchPage('assessments')",
       });
     } else if (diff === 1) {
+      const prefix =
+        ev.source === "faculty-duty"
+          ? "Duty Tomorrow"
+          : ev.source === "student-exam"
+            ? "Exam Tomorrow"
+            : "Tomorrow";
       items.push({
-        label: `Tomorrow: ${title} (${ev.type})`,
+        label: `${prefix}: ${title} (${ev.type})`,
         tone: "amber",
         action: "switchPage('assessments')",
       });
@@ -4692,6 +4927,10 @@ function parseRoutineOcrText(text) {
 }
 
 async function handleFacultyRoutineUpload(input) {
+  if (!requireRoleSelected("Select your role before uploading class routine images.")) {
+    if (input) input.value = "";
+    return;
+  }
   const files = Array.from(input?.files || []).slice(0, 2);
   if (files.length === 0) return;
 
@@ -4718,7 +4957,7 @@ async function handleFacultyRoutineUpload(input) {
     // Deduplicate against existing or between the two uploaded images
     const seen = new Set();
     const merged = [];
-    [...facultyRoutineEntries, ...parsedAll].forEach((entry) => {
+    [...getActiveRoutineEntries(), ...parsedAll].forEach((entry) => {
       const key = [
         entry.program,
         entry.course,
@@ -4735,10 +4974,12 @@ async function handleFacultyRoutineUpload(input) {
       }
     });
 
-    facultyRoutineEntries = merged;
+    setActiveRoutineEntries(merged);
     saveState();
     renderRoutineReviewList();
     renderCalendar();
+    showOpenAppDailySummary();
+    syncDailySummaryVisibility();
 
     const panel = document.getElementById("routine-review-panel");
     if (panel && parsedAll.length === 0) {
@@ -4748,7 +4989,7 @@ async function handleFacultyRoutineUpload(input) {
     if (statusEl) {
       statusEl.textContent =
         parsedAll.length > 0
-          ? `Synced ${facultyRoutineEntries.length} class(es) from ${files.length} image(s). Click Review / Edit if any digit needs tweaking.`
+          ? `Synced ${merged.length} class(es) from ${files.length} image(s). Click Review / Edit if any digit needs tweaking.`
           : "No rows auto-detected from image. Add or edit rows in the review panel below.";
     }
   } catch (err) {
@@ -4761,18 +5002,79 @@ async function handleFacultyRoutineUpload(input) {
   }
 }
 
+function renderCourseProgressCards() {
+  const section = document.getElementById("course-progress-section");
+  const grid = document.getElementById("course-progress-grid");
+  if (!section || !grid) return;
+
+  const entries = getActiveRoutineEntries() || [];
+  if (entries.length === 0) {
+    section.classList.add("hidden");
+    grid.innerHTML = "";
+    return;
+  }
+
+  section.classList.remove("hidden");
+  grid.innerHTML = entries
+    .map((entry) => {
+      const tracks = new Set([entry.day1, entry.day2].filter(Boolean));
+      const matching = ALL_CLASSES.filter((c) => tracks.has(c.track));
+      const total = matching.length;
+      const held = matching.filter((c) => completedClasses.has(c.id)).length;
+      const remaining = Math.max(0, total - held);
+      const pct = total > 0 ? Math.round((held / total) * 100) : 0;
+      const unit = !entry.day2 ? "labs" : "classes";
+      const trackLabel = entry.day2
+        ? `${entry.day1}/${entry.day2}`
+        : entry.day1 || "—";
+      const title = `${entry.course || "Course"}${entry.section ? ` (${entry.section})` : ""}`;
+      const metaParts = [entry.time, entry.room ? `Rm ${entry.room}` : ""]
+        .filter(Boolean)
+        .join(" · ");
+
+      return `
+        <div class="glass-card p-3.5 rounded-xl border border-[#171717]/[0.08] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-[#171717] truncate">${escapeRoutineHtml(title)}</span>
+            <span class="text-[10px] font-medium px-2 py-0.5 rounded bg-[#f4f4f5] text-[#525252] border border-[#171717]/[0.08] shrink-0">${escapeRoutineHtml(trackLabel)}</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2 tabular-nums">
+            <span class="text-sm font-semibold text-[#0284c7]">${held}/${total} <span class="text-[11px] font-normal text-[#525252]">${unit}</span></span>
+            <span class="text-[11px] text-[#737373]">${remaining} remaining</span>
+          </div>
+          <div class="w-full bg-[#f4f4f5] h-1.5 rounded-full overflow-hidden">
+            <div class="bg-[#0284c7] h-full rounded-full transition-[width] duration-500" style="width: ${pct}%"></div>
+          </div>
+          ${metaParts ? `<p class="text-[10px] text-[#737373] truncate">${escapeRoutineHtml(metaParts)}</p>` : ""}
+        </div>
+      `;
+    })
+    .join("");
+}
+
 function renderRoutineReviewList() {
+  if (typeof renderCourseFilterChips === "function") {
+    renderCourseFilterChips();
+  }
   const listEl = document.getElementById("routine-review-list");
   const reviewBtn = document.getElementById("btn-review-routine");
   const clearBtn = document.getElementById("btn-clear-routine");
   const statusEl = document.getElementById("routine-upload-status");
   if (!listEl) return;
 
-  const hasEntries = facultyRoutineEntries.length > 0;
+  const activeEntries = getActiveRoutineEntries();
+  const hasEntries = activeEntries.length > 0;
   if (reviewBtn) reviewBtn.classList.toggle("hidden", !hasEntries);
   if (clearBtn) clearBtn.classList.toggle("hidden", !hasEntries);
-  if (statusEl && hasEntries && statusEl.textContent.startsWith("Upload 1")) {
-    statusEl.textContent = `${facultyRoutineEntries.length} routine class(es) synced to calendar tiles.`;
+  if (statusEl) {
+    if (hasEntries) {
+      statusEl.textContent = `${activeEntries.length} routine class(es) synced to calendar tiles.`;
+    } else {
+      statusEl.textContent =
+        userRole === "student"
+          ? "Drag & drop 1–2 UCAM routine images here, or click Upload"
+          : "Drag & drop 1–2 routine images here, or click Upload (BSCSE / BSDS)";
+    }
   }
 
   if (!hasEntries) {
@@ -4781,7 +5083,7 @@ function renderRoutineReviewList() {
   }
 
   const dayOptions = ["", "SAT", "SUN", "TUE", "WED"];
-  listEl.innerHTML = facultyRoutineEntries
+  listEl.innerHTML = activeEntries
     .map((entry, idx) => {
       const d1Opts = dayOptions
         .map(
@@ -4818,19 +5120,64 @@ function renderRoutineReviewList() {
   if (typeof lucide !== "undefined") lucide.createIcons();
 }
 
+let lastExamExpandState = { midterm: null, final: null };
+
+function startLiveCutoffWatcher() {
+  lastExamExpandState = {
+    midterm: shouldExpandExamSchedule(MIDTERM_DAYS),
+    final: shouldExpandExamSchedule(FINAL_DAYS),
+  };
+
+  setInterval(() => {
+    const midNow = shouldExpandExamSchedule(MIDTERM_DAYS);
+    const finNow = shouldExpandExamSchedule(FINAL_DAYS);
+
+    if (lastExamExpandState.midterm && !midNow) {
+      const sec = document.getElementById("midterm-section");
+      const arrow = document.getElementById("midterm-section-arrow");
+      if (sec) sec.classList.add("hidden");
+      if (arrow) arrow.classList.remove("rotate-180");
+    }
+    if (lastExamExpandState.final && !finNow) {
+      const sec = document.getElementById("final-section");
+      const arrow = document.getElementById("final-section-arrow");
+      if (sec) sec.classList.add("hidden");
+      if (arrow) arrow.classList.remove("rotate-180");
+    }
+
+    if (
+      (lastExamExpandState.midterm && !midNow) ||
+      (lastExamExpandState.final && !finNow)
+    ) {
+      syncPastClassesAndEvents();
+      updateHeaderAndBanners();
+      renderCalendar();
+      renderDashboard();
+      renderEvaluations();
+      renderEvents();
+    }
+
+    lastExamExpandState = { midterm: midNow, final: finNow };
+  }, 60000);
+}
+
 function updateRoutineRow(idx, field, value) {
-  if (!facultyRoutineEntries[idx]) return;
+  const entries = getActiveRoutineEntries();
+  if (!entries[idx]) return;
   const cleaned =
     field === "program" || field === "course" || field === "section" || field === "day1" || field === "day2" || field === "room"
       ? String(value || "").trim().toUpperCase()
       : String(value || "").trim();
-  facultyRoutineEntries[idx][field] = cleaned;
+  entries[idx][field] = cleaned;
   saveState();
+  renderCourseFilterChips();
   renderCalendar();
 }
 
 function addBlankRoutineRow() {
-  facultyRoutineEntries.push({
+  if (!requireRoleSelected("Select your role before adding routine rows.")) return;
+  const entries = getActiveRoutineEntries();
+  entries.push({
     id: `rt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     program: "BSCSE",
     course: "",
@@ -4847,28 +5194,179 @@ function addBlankRoutineRow() {
 }
 
 function removeRoutineRow(idx) {
-  facultyRoutineEntries.splice(idx, 1);
+  const entries = getActiveRoutineEntries();
+  entries.splice(idx, 1);
   saveState();
   renderRoutineReviewList();
   renderCalendar();
 }
 
 function clearFacultyRoutine() {
-  facultyRoutineEntries = [];
+  setActiveRoutineEntries([]);
   saveState();
   renderRoutineReviewList();
   renderCalendar();
   const panel = document.getElementById("routine-review-panel");
   if (panel) panel.classList.add("hidden");
-  const statusEl = document.getElementById("routine-upload-status");
-  if (statusEl) {
-    statusEl.textContent = "Click or drag & drop 1–2 routine images (BSCSE / BSDS)";
+}
+
+function hasSelectedRole() {
+  return userRole === "faculty" || userRole === "student";
+}
+
+function requireRoleSelected(promptReason) {
+  if (hasSelectedRole()) return true;
+  openRoleSelectModal(promptReason);
+  return false;
+}
+
+function requireRoleBeforeFilePicker(event, promptReason) {
+  if (hasSelectedRole()) return true;
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
   }
+  openRoleSelectModal(promptReason);
+  return false;
+}
+
+function openRoleSelectModal(reasonText) {
+  if (hasSelectedRole()) return;
+  pendingRoleSelection = "";
+  const modal = document.getElementById("role-select-modal");
+  const reasonEl = document.getElementById("role-modal-reason");
+  const confirmBtn = document.getElementById("btn-confirm-role");
+
+  if (reasonEl) {
+    if (reasonText) {
+      reasonEl.textContent = reasonText;
+      reasonEl.classList.remove("hidden");
+    } else {
+      reasonEl.textContent = "";
+      reasonEl.classList.add("hidden");
+    }
+  }
+  if (confirmBtn) confirmBtn.disabled = true;
+
+  ["faculty", "student"].forEach((r) => {
+    const card = document.getElementById(`role-choice-${r}`);
+    if (card) {
+      card.classList.remove("border-[#0284c7]", "bg-[#f0f9ff]", "ring-2", "ring-[#0284c7]/25");
+    }
+  });
+
+  if (modal) modal.classList.remove("hidden");
+  if (typeof lucide !== "undefined") lucide.createIcons();
+}
+
+function closeRoleSelectModal() {
+  const modal = document.getElementById("role-select-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function selectPendingRole(role) {
+  if (hasSelectedRole()) return;
+  pendingRoleSelection = role === "student" ? "student" : "faculty";
+  const confirmBtn = document.getElementById("btn-confirm-role");
+  if (confirmBtn) confirmBtn.disabled = false;
+
+  ["faculty", "student"].forEach((r) => {
+    const card = document.getElementById(`role-choice-${r}`);
+    if (!card) return;
+    const active = r === pendingRoleSelection;
+    card.classList.toggle("border-[#0284c7]", active);
+    card.classList.toggle("bg-[#f0f9ff]", active);
+    card.classList.toggle("ring-2", active);
+    card.classList.toggle("ring-[#0284c7]/25", active);
+  });
+}
+
+function confirmUserRole() {
+  if (hasSelectedRole()) return;
+  if (pendingRoleSelection !== "faculty" && pendingRoleSelection !== "student") return;
+  setUserRole(pendingRoleSelection);
+  closeRoleSelectModal();
+}
+
+function syncRoleUi() {
+  const locked = hasSelectedRole();
+  const isStudent = userRole === "student";
+  const isFaculty = userRole === "faculty";
+
+  ["role-btn-mobile", "role-btn-desktop"].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    if (locked) {
+      const label = isStudent ? "Student" : "Faculty";
+      btn.disabled = true;
+      btn.onclick = null;
+      btn.title = "Role is permanently locked once selected";
+      btn.className = id === "role-btn-mobile"
+        ? "inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] border border-[#171717]/[0.12] rounded-lg cursor-default"
+        : "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] border border-[#171717]/[0.12] rounded-lg cursor-default";
+      btn.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5 text-[#525252]"></i><span>${label}</span>`;
+    } else {
+      btn.disabled = false;
+      btn.onclick = () => openRoleSelectModal();
+      btn.title = "Select Faculty or Student role";
+      btn.className = id === "role-btn-mobile"
+        ? "inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150 cursor-pointer"
+        : "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150 cursor-pointer";
+      btn.innerHTML = `<i data-lucide="user-check" class="w-3.5 h-3.5"></i><span>Select role</span>`;
+    }
+  });
+
+  const routineTitleEl = document.getElementById("routine-card-title");
+  if (routineTitleEl) {
+    routineTitleEl.textContent = isStudent
+      ? "Student class routine"
+      : isFaculty
+        ? "Faculty class routine"
+        : "Class routine";
+  }
+
+  const summaryTitleEl = document.getElementById("daily-summary-title");
+  if (summaryTitleEl) {
+    summaryTitleEl.textContent = isStudent
+      ? "Today's Summary · Student"
+      : isFaculty
+        ? "Today's Summary · Faculty"
+        : "Today's Summary";
+  }
+
+  ["midterm-upload-dropzone", "final-upload-dropzone"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("hidden", isStudent);
+  });
+  if (isStudent) {
+    ["midterm-upload-preview", "final-upload-preview"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("hidden");
+    });
+  }
+  if (typeof lucide !== "undefined") lucide.createIcons();
+}
+
+function setUserRole(role) {
+  if (hasSelectedRole()) return;
+  if (role !== "student" && role !== "faculty") return;
+  userRole = role;
+  saveState();
+  syncRoleUi();
+  renderRoutineReviewList();
+  renderCalendar();
+  renderEvaluations();
+  showOpenAppDailySummary();
+  syncDailySummaryVisibility();
 }
 
 function handleDropzoneDragOver(event, el) {
   event.preventDefault();
   event.stopPropagation();
+  if (el && el.dataset && el.dataset.disabled === "true") {
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+    return;
+  }
   if (event.dataTransfer) {
     event.dataTransfer.dropEffect = "copy";
   }
@@ -4890,6 +5388,7 @@ function handleRoutineFileDrop(event, el) {
   if (el) {
     el.classList.remove("dropzone-active");
   }
+  if (!requireRoleSelected("Select your role before uploading class routine images.")) return;
   const files = Array.from(event.dataTransfer?.files || []).filter(
     (f) =>
       f.type.startsWith("image/") ||
@@ -4911,6 +5410,8 @@ function handleScheduleFileDrop(event, el, examType) {
   if (el) {
     el.classList.remove("dropzone-active");
   }
+  if (!requireRoleSelected("Select your role before uploading materials.")) return;
+  if (isExamWindowCompleted(examType)) return;
   const pdfFile = Array.from(event.dataTransfer?.files || []).find(
     (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"),
   );

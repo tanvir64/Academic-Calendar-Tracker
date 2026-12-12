@@ -55,8 +55,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between py-3 gap-3 min-w-0">
         <!-- Logo & Title -->
-        <div class="flex items-center justify-between w-full lg:w-auto shrink-0 min-w-0 gap-3">
-          <div class="flex items-center gap-3 shrink-0 min-w-0">
+        <div class="flex flex-wrap items-center justify-between w-full lg:w-auto min-w-0 gap-2 sm:gap-3">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1 lg:flex-initial">
             <a href="index.html"
               class="p-1.5 bg-[#f4f4f5] rounded-lg border border-[#171717]/[0.08] shrink-0 hover:border-[#171717]/[0.16] transition-colors duration-150">
               <img src="logo.png" alt="UIU Logo" class="w-6 h-6 sm:w-7 sm:h-7 object-contain" />
@@ -72,26 +72,26 @@
           </div>
 
           <!-- Mobile Actions -->
-          <div class="flex items-center gap-1.5 shrink-0 lg:hidden">
-            <button id="btn-install-mobile" onclick="promptPwaInstall()"
-              class="hidden flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150">
-              <i data-lucide="download" class="w-4 h-4"></i>
-              <span>Install</span>
+          <div class="flex flex-wrap items-center justify-end gap-1.5 max-w-full lg:hidden">
+            <button type="button" id="role-btn-mobile" data-role-action="true" onclick="openRoleSelectModal()"
+              class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150 whitespace-nowrap">
+              <i data-lucide="user-check" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>Select role</span>
             </button>
             <button type="button" id="btn-alerts-mobile" onclick="openAlertsModal()"
-              class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
+              class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150 whitespace-nowrap"
               title="Push notifications & alerts">
-              <i data-lucide="bell-ring" class="w-4 h-4 text-[#0284c7]"></i>
+              <i data-lucide="bell-ring" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0284c7] shrink-0"></i>
               <span>Alerts</span>
             </button>
             <button onclick="openSyncModal()"
-              class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
-              <i data-lucide="cloud" class="w-4 h-4 text-[#525252]"></i>
+              class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150 whitespace-nowrap">
+              <i data-lucide="cloud" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#525252] shrink-0"></i>
               <span>Sync</span>
             </button>
             <button onclick="openResetModal()"
-              class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#525252] hover:text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
-              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium text-[#525252] hover:text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150 whitespace-nowrap">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
               <span>Reset</span>
             </button>
           </div>
@@ -129,6 +129,11 @@
 
         <!-- Desktop Actions -->
         <div class="hidden lg:flex items-center gap-2 shrink-0">
+          <button type="button" id="role-btn-desktop" data-role-action="true" onclick="openRoleSelectModal()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150 cursor-pointer">
+            <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+            <span>Select role</span>
+          </button>
           <button type="button" id="btn-alerts-desktop" onclick="openAlertsModal()"
             class="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150"
             title="Push notifications & alerts">
@@ -158,7 +163,7 @@
       <div class="flex items-start gap-2.5 min-w-0">
         <i data-lucide="bell-ring" class="w-4 h-4 text-[#0284c7] shrink-0 mt-0.5"></i>
         <div class="min-w-0 space-y-1">
-          <span class="font-semibold text-[#171717] block">Today's Summary</span>
+          <span id="daily-summary-title" class="font-semibold text-[#171717] block">Today's Summary</span>
           <div id="daily-summary-items" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
@@ -171,8 +176,9 @@
     <!-- PAGE 1: CALENDAR VIEW -->
     <section id="page-calendar" class="space-y-6">
       <!-- Filter Bar & Quick Stats -->
-      <div class="glass-card p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-1.5">
+      <div class="glass-card p-4 rounded-2xl space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-xs font-medium text-[#737373] mr-2 flex items-center gap-1.5">
             <i data-lucide="filter" class="w-4 h-4 text-[#737373]"></i>
             Filter
@@ -229,6 +235,17 @@
             </span>
           </div>
         </div>
+        </div>
+
+        <!-- Dynamic Course Filter Chips (from uploaded routine) -->
+        <div id="course-filter-bar"
+          class="hidden border-t border-[#171717]/[0.08] pt-3 flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-medium text-[#737373] mr-2 flex items-center gap-1.5">
+            <i data-lucide="book-open" class="w-3.5 h-3.5 text-[#0284c7]"></i>
+            Courses
+          </span>
+          <div id="course-filter-chips" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
       </div>
 
       <!-- Hovering Navigate to Current Button -->
@@ -271,7 +288,7 @@
           <div class="flex items-center gap-2.5 min-w-0">
             <i data-lucide="upload-cloud" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
             <div class="min-w-0">
-              <span class="text-xs font-medium text-[#171717]">Faculty class routine</span>
+              <span id="routine-card-title" class="text-xs font-medium text-[#171717]">Faculty class routine</span>
               <span id="routine-upload-status" class="text-[11px] text-[#737373] ml-2">Drag &amp; drop 1–2 routine images here, or click Upload (BSCSE / BSDS)</span>
             </div>
           </div>
@@ -286,7 +303,7 @@
               class="hidden px-2.5 py-1.5 text-[11px] font-medium text-[#dc2626] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#dc2626]/25 rounded-lg transition-colors duration-150">
               Clear
             </button>
-            <label
+            <label id="routine-upload-label" onclick="return requireRoleBeforeFilePicker(event, 'Select your role before uploading class routine images.')"
               class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] rounded-lg transition-colors duration-150">
               <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
               <span>Upload routine</span>
@@ -425,6 +442,15 @@
       </h2>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="track-cards-grid"></div>
+
+      <!-- Compact Per-Course Progress Breakdown (from uploaded routine) -->
+      <div id="course-progress-section" class="hidden space-y-3">
+        <h2 class="text-sm font-medium text-[#171717] flex items-center gap-2 pt-1">
+          <i data-lucide="book-open-check" class="w-4 h-4 text-[#0284c7]"></i>
+          <span>Course progress (held / remaining)</span>
+        </h2>
+        <div id="course-progress-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+      </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
         <div class="glass-card p-6 rounded-2xl space-y-4">
@@ -589,24 +615,26 @@
             <i data-lucide="file-text" class="w-4 h-4 text-[#d97706] shrink-0"></i>
             <span id="midterm-section-title">Mid-Term Examination Schedule</span>
             <span id="midterm-section-days" class="font-mono tabular-nums text-xs text-[#737373] shrink-0">0 days</span>
+            <span id="midterm-completed-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#dcfce7] text-[#15803d] border border-[#16a34a]/25 shrink-0">Completed</span>
           </div>
           <i id="midterm-section-arrow" data-lucide="chevron-down"
             class="w-4 h-4 transform transition-transform text-[#737373] shrink-0"></i>
         </button>
         <div id="midterm-section" class="p-4 sm:p-5 space-y-3 bg-[#fafafa] hidden">
           <!-- Upload schedule -->
-          <div id="midterm-upload-dropzone" ondragover="handleDropzoneDragOver(event, this)"
-            ondragleave="handleDropzoneDragLeave(event, this)" ondrop="handleScheduleFileDrop(event, this, 'midterm')"
+          <div id="midterm-upload-dropzone" ondragenter="handleDropzoneDragOver(event, this)"
+            ondragover="handleDropzoneDragOver(event, this)" ondragleave="handleDropzoneDragLeave(event, this)"
+            ondrop="handleScheduleFileDrop(event, this, 'midterm')"
             class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 p-2.5 rounded-xl border-2 border-dashed border-[#171717]/15 bg-white/70 transition-colors duration-150">
-            <span class="text-xs text-[#737373] flex items-center gap-1.5">
+            <span id="midterm-upload-hint" class="text-xs text-[#737373] flex items-center gap-1.5">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-              Click or drag &amp; drop mid-term invigilation PDF
+              <span>Click or drag &amp; drop mid-term invigilation PDF</span>
             </span>
-            <label
+            <label id="midterm-upload-label" onclick="return requireRoleBeforeFilePicker(event, 'Select your role before uploading exam schedules.')"
               class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-[#525252] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
               <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
               <span>Choose PDF</span>
-              <input type="file" accept=".pdf,application/pdf" class="hidden"
+              <input id="midterm-upload-input" type="file" accept=".pdf,application/pdf" class="hidden"
                 onchange="handleScheduleUpload(this, 'midterm')" />
             </label>
           </div>
@@ -632,24 +660,26 @@
             <i data-lucide="award" class="w-4 h-4 text-[#16a34a] shrink-0"></i>
             <span id="final-section-title">Final Examination Window Schedule</span>
             <span id="final-section-days" class="font-mono tabular-nums text-xs text-[#737373] shrink-0">0 days</span>
+            <span id="final-completed-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#dcfce7] text-[#15803d] border border-[#16a34a]/25 shrink-0">Completed</span>
           </div>
           <i id="final-section-arrow" data-lucide="chevron-down"
             class="w-4 h-4 transform transition-transform text-[#737373] shrink-0"></i>
         </button>
         <div id="final-section" class="p-4 sm:p-5 space-y-3 bg-[#fafafa] hidden">
           <!-- Upload schedule -->
-          <div id="final-upload-dropzone" ondragover="handleDropzoneDragOver(event, this)"
-            ondragleave="handleDropzoneDragLeave(event, this)" ondrop="handleScheduleFileDrop(event, this, 'final')"
+          <div id="final-upload-dropzone" ondragenter="handleDropzoneDragOver(event, this)"
+            ondragover="handleDropzoneDragOver(event, this)" ondragleave="handleDropzoneDragLeave(event, this)"
+            ondrop="handleScheduleFileDrop(event, this, 'final')"
             class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 p-2.5 rounded-xl border-2 border-dashed border-[#171717]/15 bg-white/70 transition-colors duration-150">
-            <span class="text-xs text-[#737373] flex items-center gap-1.5">
+            <span id="final-upload-hint" class="text-xs text-[#737373] flex items-center gap-1.5">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-              Click or drag &amp; drop final invigilation PDF
+              <span>Click or drag &amp; drop final invigilation PDF</span>
             </span>
-            <label
+            <label id="final-upload-label" onclick="return requireRoleBeforeFilePicker(event, 'Select your role before uploading exam schedules.')"
               class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-[#525252] bg-[#f4f4f5] hover:bg-[#e4e4e7] border border-[#171717]/[0.08] rounded-lg transition-colors duration-150">
               <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
               <span>Choose PDF</span>
-              <input type="file" accept=".pdf,application/pdf" class="hidden"
+              <input id="final-upload-input" type="file" accept=".pdf,application/pdf" class="hidden"
                 onchange="handleScheduleUpload(this, 'final')" />
             </label>
           </div>
@@ -1172,6 +1202,66 @@
     </div>
   </div>
 
+  <!-- Role Selection Modal -->
+  <div id="role-select-modal" class="fixed inset-0 z-50 bg-[#171717]/35 hidden flex items-center justify-center p-4">
+    <div class="rounded-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#171717]/[0.08] pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="user-check" class="w-4 h-4 text-[#0284c7]"></i>
+          <h3 class="text-sm font-medium text-[#171717]">Select your role</h3>
+        </div>
+        <button type="button" onclick="closeRoleSelectModal()"
+          class="text-[#737373] hover:text-[#171717] p-1 rounded-lg hover:bg-[#f4f4f5] transition-colors duration-150">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p id="role-modal-reason" class="hidden text-xs font-medium text-[#0369a1] bg-[#f0f9ff] border border-[#0284c7]/25 rounded-lg px-3 py-2"></p>
+
+      <div class="bg-[#fffbeb] border border-[#d97706]/30 rounded-xl p-3 flex items-start gap-2.5 text-xs text-[#92400e]">
+        <i data-lucide="alert-triangle" class="w-4 h-4 text-[#d97706] shrink-0 mt-0.5"></i>
+        <span>
+          <strong>Permanent choice:</strong> Once you select your role, it cannot be changed later. You can still browse all features without selecting one.
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button type="button" id="role-choice-faculty" onclick="selectPendingRole('faculty')"
+          class="text-left p-3.5 rounded-xl border border-[#171717]/[0.12] bg-[#f8fafc] hover:border-[#0284c7] transition-all space-y-1 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-[#171717]">Faculty</span>
+            <i data-lucide="briefcase" class="w-4 h-4 text-[#0284c7]"></i>
+          </div>
+          <p class="text-[11px] text-[#525252] leading-snug">
+            Invigilation duties, faculty class routine &amp; teaching summary.
+          </p>
+        </button>
+
+        <button type="button" id="role-choice-student" onclick="selectPendingRole('student')"
+          class="text-left p-3.5 rounded-xl border border-[#171717]/[0.12] bg-[#f8fafc] hover:border-[#0284c7] transition-all space-y-1 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-[#171717]">Student</span>
+            <i data-lucide="graduation-cap" class="w-4 h-4 text-[#0284c7]"></i>
+          </div>
+          <p class="text-[11px] text-[#525252] leading-snug">
+            Exam schedule, UCAM class routine &amp; assessment reminders.
+          </p>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#171717]/[0.08]">
+        <button type="button" onclick="closeRoleSelectModal()"
+          class="px-3.5 py-2 text-xs font-medium text-[#525252] hover:text-[#171717] bg-[#f4f4f5] hover:bg-[#e4e4e7] rounded-lg transition-colors">
+          Browse only
+        </button>
+        <button type="button" id="btn-confirm-role" onclick="confirmUserRole()" disabled
+          class="px-4 py-2 text-xs font-medium text-white bg-[#0284c7] hover:bg-[#0369a1] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed rounded-lg transition-colors">
+          Confirm role
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Back to Top Button (for non-Calendar tabs) -->
   <button id="back-to-top-btn" type="button" onclick="scrollToTop()" aria-label="Navigate to Top"
     class="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#171717] text-[#ffffff] hover:bg-[#2a2a2d] border border-[#38bdf8]/40 shadow-[0_6px_18px_rgba(0,0,0,0.22)] text-xs font-medium opacity-0 pointer-events-none translate-y-2 transition-[opacity,transform,background-color] duration-150">
@@ -1180,7 +1270,7 @@
   </button>
 
   <!-- Application JavaScript -->
-  <script src="script.js?v=8"></script>
+  <script src="script.js?v=13"></script>
 </body>
 
 </html>
