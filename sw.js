@@ -1,4 +1,4 @@
-const CACHE_NAME = "uiu-tracker-v8";
+const CACHE_NAME = "uiu-tracker-v13";
 const APP_SHELL_ASSETS = [
   "./",
   "./index.html",
